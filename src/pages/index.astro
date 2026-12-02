@@ -1,0 +1,66 @@
+---
+import '../styles/global.css';
+import { BRAND_MARK } from '../lib/icons.js';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>fundwith · ¿Cómo conviene fondear IBKR?</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="brand-ico" set:html={BRAND_MARK}></span>fundwith<span>Fondear IBKR desde Argentina</span></div>
+      <div class="controls">
+        <label
+          >Monto en pesos
+          <input id="ars" type="text" inputmode="numeric" value="1,000,000" autocomplete="off" />
+        </label>
+        <button id="btn-refresh" type="button">Actualizar</button>
+        <span id="spinner" class="spinner" aria-hidden="true" hidden></span>
+        <small id="status" class="status">cargando…</small>
+        <small id="next" class="status next"></small>
+      </div>
+    </header>
+
+    <section id="winner" class="winner"></section>
+    <section id="chips" class="chips"></section>
+    <main id="cards" class="cards"></main>
+
+    <section class="excluded">
+      <h2>No recomendados</h2>
+      <ul>
+        <li>
+          <strong>Transferencia de títulos</strong> — el broker local cobra ~2% + IVA por sacarlos y el canje entre
+          liquidaciones suma 0–3%: ~3% total, con días de demora.
+          <a href="https://acavalores.com.ar/comisiones.html" target="_blank" rel="noreferrer">Aranceles ACA</a>
+        </li>
+        <li>
+          <strong>Wise</strong> — no se carga desde Argentina: sin tarjeta ni ingreso de pesos, la entrada es solo SWIFT
+          (6,11 USD fijos) y el envío a EE.UU. cobra 1,13 USD.
+          <a href="https://localbridge.com/es/blog/wise-en-argentina" target="_blank" rel="noreferrer">Wise en Argentina</a>
+          ·
+          <a href="https://wise.com/ar/pricing" target="_blank" rel="noreferrer">Precios Wise</a>
+        </li>
+        <li>
+          <strong>SWIFT directo a IBKR</strong> — la normativa argentina no permite girar a cuentas de inversión en el
+          exterior desde un banco de acá; hace falta un banco en EE.UU. en el medio.
+          <a href="https://wallbit.io/es/blog/fund-ibkr-from-argentina" target="_blank" rel="noreferrer">Wallbit · Fondear IBKR</a>
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      Precios en vivo de <a href="https://comparadolar.ar" target="_blank" rel="noreferrer">comparadolar.ar</a> ·
+      tipos de cambio del <a href="https://www.bcra.gob.ar" target="_blank" rel="noreferrer">BCRA</a>.
+    </footer>
+
+    <script>
+      import { init } from '../scripts/app.js';
+      init();
+    </script>
+  </body>
+</html>
