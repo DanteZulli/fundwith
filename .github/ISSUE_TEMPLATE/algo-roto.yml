@@ -1,0 +1,29 @@
+---
+name: "Algo roto"
+description: "Reportar un problema del sitio o del comparador."
+title: "[roto] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: "¿Qué está roto?"
+      description: "Contanos qué ves y en qué parte (camino, tarjeta, input, móvil/escritorio)."
+      placeholder: "Al cambiar la cotización CCL, el ganador no se actualiza…"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: "¿Qué esperabas ver?"
+      description: "Cómo debería comportarse o calcularse."
+    validations:
+      required: false
+  - type: input
+    id: donde
+    attributes:
+      label: "¿Dónde lo viste?"
+      description: "URL y navegador/dispositivo si aplica."
+      placeholder: "https://fundwith.dantezulli2004.workers.dev/ — Firefox en Android"
+    validations:
+      required: false

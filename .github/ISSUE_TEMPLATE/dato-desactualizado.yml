@@ -1,0 +1,46 @@
+---
+name: "Dato o comisión desactualizada"
+description: "Corregir una comisión, límite o disponibilidad de un proveedor."
+title: "[dato] "
+labels: ["datos"]
+body:
+  - type: input
+    id: proveedor
+    attributes:
+      label: "Proveedor o camino"
+      description: "Ej: Wallbit ACH, GrabrFi, SafetyPay, SWIFT Galicia."
+      placeholder: "Global66 · ACH"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Qué muestra hoy la app"
+      description: "Valor o texto actual, si lo sabés."
+    validations:
+      required: false
+  - type: textarea
+    id: correcto
+    attributes:
+      label: "Valor correcto"
+      description: "Comisión, mínimo, máximo, límite o disponibilidad correcta."
+    validations:
+      required: true
+  - type: input
+    id: fuente
+    attributes:
+      label: "Fuente"
+      description: "Link a la página oficial, tarifario o captura de la app."
+      placeholder: "https://..."
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo-fuente
+    attributes:
+      label: "Tipo de fuente"
+      options:
+        - "Oficial del proveedor"
+        - "Reporte de usuario"
+        - "Otro"
+    validations:
+      required: true

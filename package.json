@@ -1,11 +1,36 @@
 {
   "name": "fundwith",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "description": "Comparador en vivo para fondear Interactive Brokers desde Argentina.",
+  "homepage": "https://fundwith.dantezulli2004.workers.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanteZulli/fundwith.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DanteZulli/fundwith/issues"
+  },
+  "license": "MIT",
+  "author": "Dante Zulli",
+  "keywords": [
+    "argentina",
+    "astro",
+    "cloudflare-workers",
+    "finanzas-personales",
+    "ibkr",
+    "interactive-brokers",
+    "usdc"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node test.js"
   },
   "dependencies": {
     "astro": "^5.0.0",
