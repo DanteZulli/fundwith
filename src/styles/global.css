@@ -118,6 +118,13 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 /* One box per dollar type: pill = the quote in use, rows = 5 cheapest, click to pick */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; align-items: flex-start; }
+.chips-note {
+  margin: -8px 0 18px;
+  color: #5d6875;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.chips-note strong { color: #cdd7e1; font-weight: 600; }
 .qbox {
   background: #141b23;
   border: 1px solid #232c37;
@@ -196,6 +203,8 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .path-name { font-size: 15.5px; font-weight: 700; }
 .path-right { margin-left: auto; text-align: right; }
 .path-right .loss { display: block; font-size: 11.5px; color: #f2a95c; }
+.path-right .loss.gross { color: #7d8896; }
+.path-right .loss.win { color: #2ee06f; }
 .path-right .usd { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 .badge {
@@ -282,6 +291,8 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .excluded ul { margin: 0; padding-left: 18px; }
 .excluded li { font-size: 12.5px; color: #7d8896; line-height: 1.7; }
 .excluded strong { color: #cdd7e1; font-weight: 600; }
+.excluded.inviable h2 { color: #f2a95c; }
+.excluded #mep-ccl-spread { color: #f2a95c; }
 .excluded a { color: #7daba0; }
 .excluded a:hover { color: #2ee06f; }
 

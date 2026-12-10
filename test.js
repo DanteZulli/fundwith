@@ -9,6 +9,7 @@ import {
   zerohashFee,
   pctMin,
   bcraValue,
+  mepCclSpreadPct,
 } from './src/lib/calc.js';
 
 // Fixture quotes: stale and conditioned ones must be dropped (comparadolar does the same).
@@ -57,39 +58,51 @@ assert.strictEqual(quotesOf('MEP').length, 12, 'conditioned quote dropped, clean
 // The list the user picks from = the 10 cheapest clean quotes.
 assert.strictEqual(top10(quotesOf('MEP'), (q) => q.ask).length, 10, 'top10 caps at 10');
 
-// Default quote = median of those 10 (12 available, 10 used -> index 5 = 1650 Cocos).
-assert.ok(by('ach').quote.includes('Cocos'), 'ach uses the median MEP quote');
+// ACH and SWIFT use the CCL quote: the ARS -> USD-in-the-US step is CCL,
+// not MEP. Median CCL = Wallbit 1751 (2 clean quotes).
+assert.ok(by('ach').quote.includes('Wallbit'), 'ach uses the median CCL quote');
+assert.ok(by('swift').quote.includes('Wallbit'), 'swift uses the median CCL quote');
+assert.ok(!by('ach').quote.includes('Cocos'), 'ach no longer uses MEP');
+assert.ok(
+  !by('ach').rows.some((r) => r.label.includes('Conversión')),
+  'ach card has no MEP→CCL conversion row',
+);
+assert.ok(
+  !by('swift').rows.some((r) => r.label.includes('Conversión')),
+  'swift card has no MEP→CCL conversion row',
+);
+assert.strictEqual(state.params.arrival, undefined, 'no arbitrary arrival haircut');
 assert.ok(by('usdc').quote.includes('Saldoar'), 'usdc uses the median quote');
 
-// The conversion is an estimate: no public rate (Wallbit shows it in-app only),
-// the reported band is 3-5%, so the round 5 is used.
-near(state.params.arrival.haircut, 5, 'arrival haircut is the round estimate');
+// The spread lives in the clarifications section, computed live from the quotes.
+near(mepCclSpreadPct(), (1751 / 1650 - 1) * 100, 'mep→ccl spread');
 
-// 1,000,000 / 1650 = 606.06 -> -5% AR->US conversion -> ACH 1% (above the 5 USD floor)
-near(by('ach').raw, 606.0606, 'ach raw on the median quote');
-near(by('ach').final, 570, 'ach final');
-// 1,000,000 / 1750 = 571.43 -> -0.50 network -> zerohash 0.35% tier
+// 1,000,000 / 1751 = 571.10 -> ACH 0.5% (above the 1 USD floor)
+near(by('ach').raw, 571.1022, 'ach raw on the median CCL quote');
+near(by('ach').final, 568.2467, 'ach final');
+// 1,000,000 / 1750 = 571.43 -> -0.5% exchange -> -0.50 network -> zerohash 0.35% tier
 near(by('usdc').raw, 571.4286, 'usdc raw on the median quote');
-near(by('usdc').final, 568.93, 'usdc final');
+near(by('usdc').final, 566.0832, 'usdc final with the exchange commission');
 // 1,000,000 / (1751 * 1.02) = 559.90 -> -2 USD
 near(by('safety').final, 557.9, 'safety final on the median CCL quote');
-// SWIFT: same MEP dollars, flat 30 USD cable fee
-near(by('swift').final, 606.0606 - 30, 'swift final on the median quote');
+// SWIFT: same CCL dollars, flat 30 USD cable + ACH 0.5% (2.86)
+near(by('swift').final, 571.1022 - 30 - 2.8555, 'swift final on the median quote');
 
-// At 1M ARS the flat 30 USD cable beats the ~5% wallet conversion + ACH.
-assert.strictEqual(buildPaths()[0].id, 'swift', 'default winner');
+// With the average 0.5% ACH fee, ACH edges USDC at 1M ARS; SWIFT is the most expensive.
+assert.strictEqual(buildPaths()[0].id, 'ach', 'default winner');
 
-// Picking a quote overrides the median.
-state.pick.MEP = 'Santander';
+// Picking a quote overrides the median. CCL drives ACH, SWIFT and SafetyPay.
+state.pick.CCL = 'Plus';
 state.pick.USDC = 'ARQ';
-near(by('ach').raw, 584.7953, 'raw ach with the picked Santander quote');
-near(by('ach').final, 550, 'ach final with the picked Santander quote');
-near(by('usdc').final, 572.2, 'usdc final with the picked ARQ quote');
-assert.strictEqual(buildPaths()[0].id, 'usdc', 'winner after picking');
+near(by('ach').raw, 588.2353, 'raw ach with the picked Plus quote');
+near(by('ach').final, 585.2941, 'ach final with the picked Plus quote');
+near(by('usdc').final, 569.3394, 'usdc final with the picked ARQ quote');
+assert.strictEqual(buildPaths()[0].id, 'ach', 'winner after picking (ARQ commission included)');
 
 // A pick that disappears falls back to the median.
 state.pick.CCL = 'No existe';
 assert.ok(by('safety').quote.includes('Wallbit'), 'missing pick falls back to the median');
+assert.ok(by('ach').quote.includes('Wallbit'), 'missing CCL pick falls back to the median for ach');
 
 // A hand-typed price overrides everything until the box is cleared.
 state.manual.USDC = 1700;
@@ -98,10 +111,18 @@ near(by('usdc').raw, 588.2353, 'usdc raw on the manual price');
 state.manual.USDC = null;
 assert.ok(by('usdc').quote.includes('ARQ'), 'clearing the manual price falls back to the pick');
 
-// A hand-edited conversion just stays (there is no sync to fight with).
-state.params.arrival.haircut = 9.9;
-buildPaths();
-assert.strictEqual(state.params.arrival.haircut, 9.9, 'manual haircut stays');
+// The exchange commission is editable: Fiwind-style 0% vs ARQ-style 0.5%.
+state.params.usdc.commission = 0;
+near(by('usdc').final, 572.2029, 'usdc final without the exchange commission');
+state.params.usdc.commission = 0.5;
+
+// A hand-typed CCL price drives every CCL path (and is not overwritten).
+state.manual.CCL = 2000;
+near(by('ach').raw, 500, 'manual CCL drives ach');
+near(by('swift').raw, 500, 'manual CCL drives swift');
+near(by('safety').raw, 500, 'manual CCL drives safety');
+state.manual.CCL = null;
+assert.ok(by('ach').quote.includes('Wallbit'), 'clearing the manual CCL falls back to the median');
 
 // zerohash conversion fee: marginal tiers with a 1 USD minimum (IBKR's own example: 52.50)
 near(zerohashFee(25000), 52.5, 'zerohash tiers on 25,000');

@@ -11,6 +11,7 @@ import {
   usdcQuotes,
   top10,
   bcraValue,
+  mepCclSpreadPct,
   USD_TYPES,
 } from '../lib/calc.js';
 import { TYPE_ICON, BCRA_ICON } from '../lib/icons.js';
@@ -18,6 +19,13 @@ import { TYPE_ICON, BCRA_ICON } from '../lib/icons.js';
 // comparadolar refreshes its quotes every 5 minutes.
 const REFRESH_MS = 5 * 60 * 1000;
 const $ = (sel) => document.querySelector(sel);
+
+// Third-party names and hints are interpolated into HTML: escape them.
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
 
 let timer = null;
 let nextAt = 0;
@@ -55,7 +63,7 @@ function pickHtml(type) {
   const opts = rows
     .map((q) => {
       const isSel = q.prettyName === sel.prettyName;
-      return `<option value="${q.prettyName}"${isSel ? ' selected' : ''}>${fmt2.format(priceOf(q))} · ${q.prettyName}</option>`;
+      return `<option value="${esc(q.prettyName)}"${isSel ? ' selected' : ''}>${fmt2.format(priceOf(q))} · ${esc(q.prettyName)}</option>`;
     })
     .join('');
   const manual = state.manual[type] ?? '';
@@ -78,6 +86,14 @@ function fieldHtml(group, key, { prefix = '', unit = '' } = {}) {
     <span class="field-unit">${unit}</span>`;
 }
 
+// Live MEP→CCL spread shown in the "Aclaraciones" section.
+function renderSpread() {
+  const el = $('#mep-ccl-spread');
+  if (!el) return;
+  const spread = mepCclSpreadPct();
+  el.textContent = spread == null ? '—' : `≈ ${fmt2.format(spread)}%`;
+}
+
 function render() {
   // Remember which input was being edited: cards are rebuilt on every keystroke.
   const act = document.activeElement;
@@ -94,6 +110,7 @@ function render() {
   const winner = paths[0];
 
   $('#chips').innerHTML = pillsHtml();
+  renderSpread();
 
   if (!winner) {
     $('#winner').innerHTML =
@@ -103,15 +120,17 @@ function render() {
   }
 
   const bestRaw = Math.max(...paths.map((p) => p.raw));
+  const bestFinal = winner.final;
   $('#winner').innerHTML = `
     <div class="winner-label">Camino más barato</div>
-    <div class="winner-name">${winner.name}</div>
+    <div class="winner-name">${esc(winner.name)}</div>
     <div class="winner-usd">${fmt2.format(winner.final)} <span>USD</span></div>
-    <div class="winner-sub">Llegan a IBKR con ${fmt0.format(state.ars)} ARS · cotización ${winner.quote}</div>`;
+    <div class="winner-sub">Llegan a IBKR con ${fmt0.format(state.ars)} ARS · cotización ${esc(winner.quote)}</div>`;
 
   $('#cards').innerHTML = paths
     .map((p) => {
-      const loss = Math.max(0, (1 - p.final / bestRaw) * 100);
+      const lossBest = bestFinal > 0 ? Math.max(0, (1 - p.final / bestFinal) * 100) : 0;
+      const lossGross = bestRaw > 0 ? Math.max(0, (1 - p.final / bestRaw) * 100) : 0;
       const winnerTag =
         p === winner
           ? '<span class="badge badge-win">Menor pérdida</span>'
@@ -130,7 +149,7 @@ function render() {
                 .join('')
             : r.text || '';
           const hint = r.hint
-            ? ` <span class="hint" title="${r.hint.replace(/"/g, '"')}">ⓘ</span>`
+            ? ` <span class="hint" title="${esc(r.hint)}">ⓘ</span>`
             : '';
           return `<div class="row"><span class="row-label">${r.label}${hint}</span><span class="row-ctrl">${controls}</span></div>`;
         })
@@ -138,19 +157,22 @@ function render() {
       const src = (p.sources || [])
         .map(
           (s) =>
-            `<li><a href="${s.u}" target="_blank" rel="noreferrer">${s.t}</a></li>`,
+            `<li><a href="${esc(s.u)}" target="_blank" rel="noreferrer">${esc(s.t)}</a></li>`,
         )
         .join('');
       return `
       <article class="path">
         <header class="path-head">
           <span class="badge t-${p.type.toLowerCase()}"><span class="ico">${TYPE_ICON[p.type]}</span>${p.type}</span>
-          <span class="path-name">${p.name}${
-            tipText ? `<span class="hint path-hint" title="${tipText}">ⓘ</span>` : ''
+          <span class="path-name">${esc(p.name)}${
+            tipText ? `<span class="hint path-hint" title="${esc(tipText)}">ⓘ</span>` : ''
           }</span>
           ${winnerTag}
           <span class="path-right">
-            <span class="loss">− ${fmt2.format(loss)}% vs. la cotización más barata</span>
+            <span class="loss${p === winner ? ' win' : ''}" title="Pérdida frente al camino que más USD deja">${
+              p === winner ? '0.00' : '− ' + fmt2.format(lossBest)
+            }% vs. mejor camino</span>
+            <span class="loss gross" title="Pérdida frente al mayor bruto sin comisiones">− ${fmt2.format(lossGross)}% vs. bruto</span>
             <span class="usd">${fmt2.format(p.final)} USD</span>
           </span>
         </header>

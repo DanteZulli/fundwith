@@ -28,7 +28,34 @@ import { BRAND_MARK } from '../lib/icons.js';
 
     <section id="winner" class="winner"></section>
     <section id="chips" class="chips"></section>
+    <p class="chips-note">
+      Por defecto, los pills y los valores de cada camino son la <strong>mediana</strong> de las 10
+      cotizaciones más baratas de cada tipo.
+    </p>
     <main id="cards" class="cards"></main>
+
+    <section class="excluded">
+      <h2>Aclaraciones</h2>
+      <ul>
+        <li>
+          <strong>Conversión de dólares locales</strong> — los caminos arrancan desde CCL. Si en cambio
+          partís de dólares locales (MEP u Oficial) y los enviás a una wallet que convierte y envía desde
+          EE.UU., sufrís la conversión por el spread MEP→CCL (hoy <strong id="mep-ccl-spread">—</strong>).
+          No es un cargo aparte: es la diferencia entre el dólar local y el CCL.
+          <a href="https://wallbit.io/es/blog/fund-ibkr-from-argentina" target="_blank" rel="noreferrer">Wallbit · Fondear IBKR</a>
+        </li>
+        <li>
+          <strong>Comisiones base</strong> — el comparador suma red, retiro, conversión y la comisión del
+          exchange que cargues en USDC. Aun así, cada broker puede tener spreads, mínimos o cargos extra.
+          Antes de elegir, mirá el costo total (cotización + comisión + red + conversión): una cotización
+          más baja puede terminar rindiendo menos. Ejemplo: ARQ cobra ~0,5% (≈5 USD por 1.000) y Fiwind
+          0%, solo ~0,50 USD de red. Ajustá la comisión del exchange en la tarjeta de USDC.
+          <a href="https://www.arqfinance.com/es-AR/help/articles/arq-costs-and-fees-argentina" target="_blank" rel="noreferrer">ARQ · Costos</a>
+          ·
+          <a href="https://www.fiwind.io/comisiones" target="_blank" rel="noreferrer">Fiwind · Comisiones</a>
+        </li>
+      </ul>
+    </section>
 
     <section class="excluded">
       <h2>No recomendados</h2>
@@ -38,17 +65,23 @@ import { BRAND_MARK } from '../lib/icons.js';
           liquidaciones suma 0–3%: ~3% total, con días de demora.
           <a href="https://acavalores.com.ar/comisiones.html" target="_blank" rel="noreferrer">Aranceles ACA</a>
         </li>
+      </ul>
+    </section>
+
+    <section class="excluded inviable">
+      <h2>Inviables</h2>
+      <ul>
         <li>
-          <strong>Wise</strong> — no se carga desde Argentina: sin tarjeta ni ingreso de pesos, la entrada es solo SWIFT
-          (6,11 USD fijos) y el envío a EE.UU. cobra 1,13 USD.
+          <strong>SWIFT directo a IBKR</strong> — la normativa argentina no permite girar a cuentas de inversión en el
+          exterior desde un banco de acá: no es una decisión del banco. Si te dicen que se puede, verificá la
+          normativa con tu banco antes de intentarlo.
+          <a href="https://wallbit.io/es/blog/fund-ibkr-from-argentina" target="_blank" rel="noreferrer">Wallbit · Fondear IBKR</a>
+        </li>
+        <li>
+          <strong>Wise</strong> — no funciona en Argentina: sin tarjeta ni ingreso de pesos, no se recomienda.
           <a href="https://localbridge.com/es/blog/wise-en-argentina" target="_blank" rel="noreferrer">Wise en Argentina</a>
           ·
           <a href="https://wise.com/ar/pricing" target="_blank" rel="noreferrer">Precios Wise</a>
-        </li>
-        <li>
-          <strong>SWIFT directo a IBKR</strong> — la normativa argentina no permite girar a cuentas de inversión en el
-          exterior desde un banco de acá; hace falta un banco en EE.UU. en el medio.
-          <a href="https://wallbit.io/es/blog/fund-ibkr-from-argentina" target="_blank" rel="noreferrer">Wallbit · Fondear IBKR</a>
         </li>
       </ul>
     </section>
