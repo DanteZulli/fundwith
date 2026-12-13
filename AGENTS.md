@@ -1,38 +1,49 @@
 # AGENTS.md
 
-Guía corta para agentes que tocan este repo.
+Short guide for agents working in this repo. It is a static Astro 5 site with no
+backend: the browser fetches the quote APIs directly.
 
-## Antes de cambiar código
+## Setup and verification
 
-1. Leé `README.md`.
-2. Corré `just check`. Ese comando corre tests, gate de cobertura y build.
-3. Si el cambio toca cálculos, agregá o ajustá un test en `test/calc.test.js`.
+- Node 22 (`.node-version`; `engines`: `^20.19 || >=22.12`). Install with `npm ci`
+  or `just install`.
+- No lint, typecheck, or formatter is configured. The real gate is `just check`
+  (`npm run build`): tests with coverage + `astro build`.
+- Coverage requires 90% lines/functions and 85% branches. Adding logic to
+  `src/lib/calc.js` without a test makes `just check` fail.
+- There is a single test file: `node --test test/calc.test.js`. Run one case with:
+  `node --test --test-name-pattern="..." test/calc.test.js`.
+- `just links` hits the network and is not part of `just check`; it runs weekly in
+  CI. 401/403/405/429 count as blocked, not as a broken link.
+- CI (`.github/workflows/ci.yml`) runs `npm run build` on pushes to `main` and on
+  PRs; it does not deploy.
 
-## Reglas
+## Map
 
-- **Lógica pura** en `src/lib/calc.js`. No metas DOM ahí.
-- **Textos y links** en `src/lib/content.js`. Si cambia una fuente, se actualiza
-  solo en ese archivo.
-- **Comisiones por defecto** en `src/lib/calc.js` (`DEFAULT_PARAMS`). Son
-  estimaciones editables; no las repitas en textos ni en el README.
-- **Proveedores y cotizaciones** vienen de la API. No hardcodees tablas de
-  proveedores ni ejemplos con valores.
-- **DOM e inputs** en `src/scripts/app.js`. Los inputs aceptan coma o punto y
-  conservan el cursor; no los reemplaces por `type="number"`.
-- **Estilos** en `src/styles/global.css`. Los resultados negativos se muestran en
-  rojo con la clase `.neg`; no cambies el signo ni el valor.
-- **Deploy** automático en Cloudflare Workers al pushear a `main`. No agregues
-  configuración de Pages ni un workflow de deploy.
-- **Dependencias**: evitá agregar. Los iconos son SVG inline a propósito.
+- `src/pages/index.astro`: initial HTML; imports `src/scripts/app.js` and
+  `src/lib/content.js`.
+- `src/lib/calc.js`: pure logic (paths, medians, fees). It must not touch the DOM
+  because `test/calc.test.js` imports it directly under Node.
+- `src/scripts/app.js`: DOM, quote fetching, inputs, re-render, and auto-refresh
+  every 5 minutes.
+- `src/lib/content.js`: all copy, links, `SOURCES`, and `PATH_INFO`.
+- `src/lib/icons.js`: inline SVG on purpose.
+- Styles live in `src/styles/global.css`.
+- Tests use fixtures; they never call the real API.
 
-## Comandos
+## Rules
 
-```sh
-just run        # dev server
-just test       # tests
-just coverage   # tests + cobertura
-just links      # chequeo de links externos
-just check      # gate completo
-just build      # build estático
-just deploy     # deploy manual (normalmente no hace falta)
-```
+- Quotes and provider names come from the API (`comparadolar.ar` and BCRA). Do not
+  hardcode provider tables or example values.
+- Default fees live only in `DEFAULT_PARAMS` (`src/lib/calc.js`). They are editable
+  estimates; do not duplicate them in copy or the README.
+- Copy, links, and sources live only in `content.js`. If a source changes, update
+  it there and nowhere else.
+- Amount and fee inputs in `app.js` use `type="text"` + `inputmode`, accept commas
+  or dots, and preserve the caret. Do not switch them to `type="number"`.
+- Keep negative results (sign and value) and style them with `.neg`; do not hide
+  them or round them to zero.
+- Deploy: Cloudflare Workers auto-deploys on push to `main`; `wrangler.jsonc`
+  serves `dist/`. Do not add Pages or a deploy workflow. `just deploy` is manual
+  and rarely needed.
+- Avoid adding dependencies.
