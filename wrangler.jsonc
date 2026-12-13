@@ -1,6 +1,10 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Worker runtime and static assets. Build/deploy commands for CI live in the
+  // Cloudflare dashboard (Settings > Build), not here.
   "name": "fundwith",
-  "compatibility_date": "2026-12-10",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
   "assets": {
     "directory": "./dist"
   }

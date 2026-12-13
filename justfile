@@ -1,14 +1,31 @@
-# Start the dev server at http://localhost:4321 (runs in the foreground)
+# List all commands
+default:
+    @just --list
+
+# Install dependencies from the lockfile
+install:
+    npm ci
+
+# Dev server at http://localhost:4321
 run:
     npm run dev
 
-# Check the path arithmetic
+# Unit tests only
 test:
-    node test.js
+    npm test
 
-# Build the static site into dist/
+# Tests + coverage gate
+coverage:
+    npm run coverage
+
+# Full gate: coverage + static build
+check:
+    npm run check
+
+# Static build into dist/ (runs the gate first)
 build:
     npm run build
 
-default:
-    @just --list
+# Manual deploy (Cloudflare auto-deploys on push; use only if needed)
+deploy:
+    npm run deploy

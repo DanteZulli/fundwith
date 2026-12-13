@@ -24,16 +24,22 @@
     "usdc"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "test": "node --test",
+    "coverage": "c8 --check-coverage --lines 90 --functions 90 --branches 85 --reporter=text --reporter=html node --test",
+    "build": "npm run coverage && astro build",
     "preview": "astro preview",
-    "test": "node test.js"
+    "check": "npm run build",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "astro": "^5.0.0",
-    "lucide-static": "^1.86.0"
+    "astro": "^5.0.0"
+  },
+  "devDependencies": {
+    "c8": "^12.0.0",
+    "wrangler": "^4.86.0"
   }
 }

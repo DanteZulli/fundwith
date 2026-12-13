@@ -1,12 +1,16 @@
-// Pure calculation logic. No DOM here: test.js runs this module under Node.
+// Pure calculation logic. No DOM here: test/calc.test.js runs this module under Node.
 //
-// state.params holds the editable fee values (edited in place from the UI).
-// state.pick[type] selects which quote of a dollar type is used (null = median of the 10 cheapest).
-// Sources are linked at the end of each path card.
+// state.params holds the editable fee estimates (edited from the UI).
+// state.pick[type] selects which quote of a dollar type is used (null = nearest to the median).
 //
 // The ARS -> USD-in-the-US step is priced at CCL, not MEP: if you buy MEP/Oficial
 // first and then deposit those dollars in a US wallet, the wallet conversion to
 // CCL is the spread you pay. So using the CCL quote already includes it.
+//
+// Provider names and prices come from the API. This file only knows the methods
+// (the paths), not the vendors. Links and copy live in content.js.
+
+import { PATH_INFO } from './content.js';
 
 // Number format requested: 1,234,567.89
 export const fmt0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -28,6 +32,15 @@ export function bcraValue(resp) {
 
 export const USD_TYPES = ['Oficial', 'MEP', 'CCL', 'Cripto'];
 
+// Editable fee estimates. They are averages, not provider data: each user edits
+// them in the UI. Keep only the defaults here.
+export const DEFAULT_PARAMS = {
+  usdc: { commission: 0.5, red: 0.5, conversion: 0.35, conversionMin: 1 },
+  ach: { pct: 0.5, min: 1 },
+  safety: { margin: 2, fee: 2 },
+  swift: { fee: 30 },
+};
+
 export const state = {
   ars: 1000000,
   usd: [],
@@ -37,58 +50,60 @@ export const state = {
   manual: { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null },
   // BCRA reference rates (daily), shown as pills only.
   bcra: { minor: null, mayor: null },
-  params: {
-    // Exchange commission on top of its published quote: ARQ ~0.5%,
-    // Fiwind 0% (only the network fee). Editable per user.
-    usdc: { commission: 0.5, red: 0.5 },
-    // Withdrawal to a US account / IBKR. Example: Global66 ACH 0% (its cost
-    // is in the CCL quote); Wallbit 1% (min 5); GrabrFi 0.5% (min 1, max 10).
-    // 0.5% / min 1 is an average default; each user edits their own wallet.
-    ach: { pct: 0.5, min: 1 },
-    safety: { margin: 2, fee: 2 },
-    // Outgoing SWIFT from an Argentine bank: ~30 USD default. Real bank
-    // tariffs (telex + intermediary) can be higher; each user edits it.
-    swift: { fee: 30 },
-  },
+  params: structuredClone(DEFAULT_PARAMS),
 };
-
-// zerohash (IBKR's stablecoin provider) conversion fee: marginal tiers, 1 USD minimum.
-// IBKR's own example: 25,000 -> 5,000x0.35% + 15,000x0.20% + 5,000x0.10% = 52.50
-export function zerohashFee(usd) {
-  if (usd <= 0) return 0;
-  const t1 = Math.min(usd, 5000) * 0.0035;
-  const t2 = Math.min(Math.max(usd - 5000, 0), 15000) * 0.002;
-  const t3 = Math.max(usd - 20000, 0) * 0.001;
-  return Math.max(t1 + t2 + t3, 1);
-}
 
 // How providers charge withdrawals: a percentage of the amount with a fixed floor.
 export function pctMin(usd, pct, min) {
   return usd > 0 ? Math.max((usd * pct) / 100, min) : 0;
 }
 
-// Only quotes that work: stale ones dropped (like comparadolar does) and
-// conditioned ones dropped too ("Solo para PyMEs" etc.), so the pick never
-// needs a condition the user may not meet.
+// Only quotes that can be used: stale ones dropped (like comparadolar does),
+// conditioned ones dropped ("Solo para PyMEs" etc.), and quotes without a
+// positive numeric price dropped so the math never divides by null or zero.
 export const quotesOf = (type) =>
-  state.usd.filter((p) => p.usdType === type && !p.stale && !p.conditions);
-export const usdcQuotes = () => state.usdc.filter((p) => !p.stale && !p.conditions);
+  state.usd.filter(
+    (p) => p.usdType === type && !p.stale && !p.conditions && Number.isFinite(p.ask) && p.ask > 0,
+  );
+
+export const usdcQuotes = () =>
+  state.usdc.filter(
+    (p) => !p.stale && !p.conditions && Number.isFinite(p.totalAsk) && p.totalAsk > 0,
+  );
 
 const TOP = 10;
 export const top10 = (list, priceOf) =>
   [...list].sort((a, b) => priceOf(a) - priceOf(b)).slice(0, TOP);
 
-// The pill value: median of the 10 cheapest (robust against one outlier price).
-const median = (list) => list[Math.floor(list.length / 2)] || null;
+// True median: the middle value, or the average of the two middle values.
+export function medianPrice(list, priceOf) {
+  if (!list.length) return null;
+  const prices = list.map(priceOf).sort((a, b) => a - b);
+  const mid = Math.floor(prices.length / 2);
+  return prices.length % 2 ? prices[mid] : (prices[mid - 1] + prices[mid]) / 2;
+}
 
-// The quote in use: a hand-typed price, else the user's pick, else the median of the 10.
+// The quote closest to the median, rounding up. Used as the default selection
+// because the median itself is usually not one of the quotes.
+export function nearestMedian(list, priceOf) {
+  const median = medianPrice(list, priceOf);
+  if (median == null) return null;
+  const sorted = [...list].sort((a, b) => priceOf(a) - priceOf(b));
+  return sorted.find((q) => priceOf(q) >= median) || sorted[sorted.length - 1];
+}
+
+// The default quote of a type: the cheapest 10, then the one closest to their median.
+const defaultUsd = (type) => nearestMedian(top10(quotesOf(type), (q) => q.ask), (q) => q.ask);
+
+// The quote in use: a hand-typed price, else the user's pick, else the quote
+// closest to the median of the 10 cheapest.
 export function bestUsd(type) {
   const m = state.manual[type];
   if (m > 0) return { prettyName: 'a mano', ask: m, totalAsk: m };
   const all = quotesOf(type);
   if (!all.length) return null;
   const p = state.pick[type];
-  return (p && all.find((q) => q.prettyName === p)) || median(top10(all, (q) => q.ask));
+  return (p && all.find((q) => q.prettyName === p)) || defaultUsd(type);
 }
 
 export function bestUsdc() {
@@ -97,7 +112,10 @@ export function bestUsdc() {
   const all = usdcQuotes();
   if (!all.length) return null;
   const p = state.pick.USDC;
-  return (p && all.find((q) => q.prettyName === p)) || median(top10(all, (q) => q.totalAsk));
+  return (
+    (p && all.find((q) => q.prettyName === p)) ||
+    nearestMedian(top10(all, (q) => q.totalAsk), (q) => q.totalAsk)
+  );
 }
 
 // Implicit MEP→CCL spread: what you pay if you buy MEP/Oficial first and the
@@ -120,52 +138,41 @@ export function buildPaths() {
     const bruto = ars / uc.totalAsk;
     const feeBroker = bruto * (p.commission / 100);
     const sinRed = bruto - feeBroker - p.red;
-    const zf = zerohashFee(sinRed);
+    const conversion = pctMin(sinRed, p.conversion, p.conversionMin);
     out.push({
       id: 'usdc',
       type: 'USDC',
-      name: 'Crypto USDC → IBKR',
+      ...PATH_INFO.usdc,
       quote: `${uc.prettyName} · ${fmt2.format(uc.totalAsk)} ARS/USDC`,
       raw: bruto,
-      final: sinRed - zf,
+      final: sinRed - conversion,
       rows: [
         { label: 'Compras', text: `${fmt2.format(bruto)} USDC` },
         {
           label: `Comisión del exchange (− ${fmt2.format(feeBroker)} USD)`,
           fields: [{ group: 'usdc', key: 'commission', unit: '%' }],
-          hint: 'ARQ ~0,5%; Fiwind 0% (solo red). Editá según el exchange que uses.',
+          hint: PATH_INFO.usdc.hints.commission,
         },
         {
           label: 'Red / retiro',
           fields: [{ group: 'usdc', key: 'red', unit: 'USD' }],
-          hint: 'Comisión de retiro de tu exchange + gas de la red.',
+          hint: PATH_INFO.usdc.hints.network,
         },
         {
-          label: 'Conversión zerohash',
-          text: `− ${fmt2.format(zf)} USD`,
-          hint: '0,35% / 0,20% / 0,10% por tramo, mín 1 USD.',
+          label: `Conversión (− ${fmt2.format(conversion)} USD)`,
+          fields: [
+            { group: 'usdc', key: 'conversion', unit: '%' },
+            { group: 'usdc', key: 'conversionMin', prefix: 'mín', unit: 'USD' },
+          ],
+          hint: PATH_INFO.usdc.hints.conversion,
         },
-      ],
-      tips: [
-        'La cotización más baja no siempre es la más barata: sumá comisión del exchange + red + zerohash.',
-        'ARQ cobra ~0,5% (≈5 USD por 1.000); Fiwind 0% y solo ~0,50 USD de red. Ajustá la comisión según tu exchange.',
-        'IBKR no cobra comisión por recibir.',
-        'La red se elige en Client Portal; una equivocada puede perder los fondos.',
-        'Límites: 10 USD mín · 25.000/día · 250.000/mes · hold 30 días.',
-      ],
-      sources: [
-        { t: 'IBKR · FAQ depósito con stablecoin', u: 'https://www.interactivebrokers.com/lib/cstools/faq/content/1331500535' },
-        { t: 'IBKR · Stablecoin Deposits', u: 'https://www.interactivebrokers.com/en/trading/stablecoin.php' },
-        { t: 'ARQ · Costos y comisiones', u: 'https://www.arqfinance.com/es-AR/help/articles/arq-costs-and-fees-argentina' },
-        { t: 'Fiwind · Comisiones', u: 'https://www.fiwind.io/comisiones' },
       ],
     });
   }
 
   // ACH and SWIFT both start from CCL and land in a US account before reaching
-  // IBKR. If the user instead starts from local MEP/Oficial dollars, the
-  // wallet conversion to CCL charges the MEP→CCL spread (explained below the
-  // cards, not modeled as an extra row here).
+  // IBKR. The MEP→CCL spread of starting with local dollars is explained below
+  // the cards, not modeled as an extra row here.
   const ccl = bestUsd('CCL');
 
   if (ccl) {
@@ -175,7 +182,7 @@ export function buildPaths() {
     out.push({
       id: 'ach',
       type: 'CCL',
-      name: 'CCL → ACH → IBKR',
+      ...PATH_INFO.ach,
       quote: `${ccl.prettyName} · ${fmt2.format(ccl.ask)} ARS/USD`,
       raw: bruto,
       final: bruto - feeAch,
@@ -187,24 +194,8 @@ export function buildPaths() {
             { group: 'ach', key: 'pct', unit: '%' },
             { group: 'ach', key: 'min', prefix: 'mín', unit: 'USD' },
           ],
-          hint: 'Default 0,5% / mín 1 (promedio). Ejemplo: Global66 0% (el costo va en la cotización CCL); Wallbit 1% mín 5; GrabrFi 0,5% mín 1, máx 10. Editá según tu wallet.',
+          hint: PATH_INFO.ach.hints.fee,
         },
-      ],
-      tips: [
-        'Depositás pesos en la wallet y te acredita USD a cotización CCL.',
-        'Si partís de dólares locales (MEP/Oficial), la conversión a CCL paga el spread; mirá la aclaración debajo de las tarjetas.',
-        'Comisión ACH según wallet: Global66 0% (spread en la cotización), Wallbit 1% mín 5, GrabrFi 0,5% mín 1.',
-        'IBKR no cobra comisión por recibir.',
-        'Billeteras: Global66, Wallbit, GrabrFi, AstroPay.',
-      ],
-      sources: [
-        { t: 'IBKR · Fondear tu cuenta (ACH)', u: 'https://brokerage.ibkr.com/en/support/fund-my-account.php' },
-        { t: 'Wallbit · Fondear IBKR desde Argentina (CCL)', u: 'https://wallbit.io/es/blog/fund-ibkr-from-argentina' },
-        { t: 'Wallbit · Precios y comisiones', u: 'https://www.wallbit.io/es/pricing' },
-        { t: 'Wallbit · Depósitos desde Argentina', u: 'https://help.wallbit.io/es/articles/10004412-cuanto-cuesta-depositar-usd-en-wallbit-desde-argentina' },
-        { t: 'GrabrFi · Lista de comisiones', u: 'https://help.grabrfi.com/es/content/lista-completa-de-costos' },
-        { t: 'Global66 · Fondea tu broker en EE.UU.', u: 'https://www.global66.com/ar/fondea-tu-broker/' },
-        { t: 'r/merval · Reporte de usuario: comisiones', u: 'https://www.reddit.com/r/merval/comments/1fuhdzr/fondear_ibkr_con_dolares_analisis_de_alternativas/' },
       ],
     });
   }
@@ -219,7 +210,7 @@ export function buildPaths() {
     out.push({
       id: 'swift',
       type: 'CCL',
-      name: 'CCL → SWIFT → ACH → IBKR',
+      ...PATH_INFO.swift,
       quote: `${ccl.prettyName} · ${fmt2.format(ccl.ask)} ARS/USD`,
       raw: bruto,
       final: bruto - p.fee - feeAch,
@@ -228,7 +219,7 @@ export function buildPaths() {
         {
           label: `Comisión SWIFT (− ${fmt2.format(p.fee)} USD)`,
           fields: [{ group: 'swift', key: 'fee', unit: 'USD' }],
-          hint: 'Ejemplo: banco argentino ~30 USD. Galicia/BBVA suman telex e intermediario; cargá el fee real de tu banco.',
+          hint: PATH_INFO.swift.hints.wire,
         },
         {
           label: `Comisión ACH EE.UU. → IBKR (− ${fmt2.format(feeAch)} USD)`,
@@ -236,22 +227,8 @@ export function buildPaths() {
             { group: 'ach', key: 'pct', unit: '%' },
             { group: 'ach', key: 'min', prefix: 'mín', unit: 'USD' },
           ],
-          hint: 'Default 0,5% / mín 1 (promedio). Global66 0%; Wallbit 1% mín 5; GrabrFi 0,5% mín 1. Recepción del wire: según banco.',
+          hint: PATH_INFO.swift.hints.ach,
         },
-      ],
-      tips: [
-        'El camino arranca en CCL; si partís de MEP/Oficial, pagás el spread de conversión a CCL.',
-        'IBKR no acepta cables desde bancos argentinos: primero a tu banco en EE.UU.',
-        'Al girar al exterior: 90 días sin operar MEP/CCL (declaración jurada).',
-        'De EE.UU. a IBKR por ACH: Global66 0%, Wallbit 1% mín 5, GrabrFi 0,5% mín 1.',
-      ],
-      sources: [
-        { t: 'Wallbit · Fondear IBKR desde Argentina (SWIFT y CCL)', u: 'https://wallbit.io/es/blog/fund-ibkr-from-argentina' },
-        { t: 'Wallbit · Precios y comisiones', u: 'https://www.wallbit.io/es/pricing' },
-        { t: 'Wallbit · Depósitos desde Argentina', u: 'https://help.wallbit.io/es/articles/10004412-cuanto-cuesta-depositar-usd-en-wallbit-desde-argentina' },
-        { t: 'BBVA · Tarifario (telex + OUR)', u: 'https://www.bbva.com.ar/tablas/comision.pdf' },
-        { t: 'Galicia · Tarifario internacional', u: 'https://www.galicia.ar/content/dam/galicia/emails/personas/comisiones-minoristas/Tarifario_transferencias_Internacionales_personas_100426.pdf' },
-        { t: 'Clarín · Restricción de 90 días al exterior', u: 'https://clarin.com/economia/banco-central-libero-varias-capas-cepo-puso-extendio-alcance-restriccion-clave_0_iYfppq8hkJ.html' },
       ],
     });
   }
@@ -263,32 +240,22 @@ export function buildPaths() {
     out.push({
       id: 'safety',
       type: 'CCL',
-      name: 'Pesos → SafetyPay → IBKR',
+      ...PATH_INFO.safety,
       quote: `${ccl.prettyName} · ${fmt2.format(ccl.ask)} ARS/USD`,
       raw: ars / ccl.ask,
       final: bruto - p.fee,
       rows: [
         { label: 'Tipo de cambio aplicado', text: `${fmt2.format(rate)} ARS/USD` },
         {
-          label: 'Margen SafetyPay',
+          label: 'Margen del proveedor',
           fields: [{ group: 'safety', key: 'margin', unit: '%' }],
-          hint: '2% sobre el CCL, según IBKR.',
+          hint: PATH_INFO.safety.hints.margin,
         },
         {
-          label: 'Comisión SafetyPay',
+          label: 'Comisión fija',
           fields: [{ group: 'safety', key: 'fee', unit: 'USD' }],
-          hint: '2,00 USD por transacción, según IBKR.',
+          hint: PATH_INFO.safety.hints.fee,
         },
-      ],
-      tips: [
-        'IBKR no cobra; SafetyPay: 2,00 USD + 2% sobre el CCL.',
-        'El total en pesos se ve antes de confirmar.',
-        'Solo depósitos; rechazo: la reconversión corre por tu cuenta.',
-      ],
-      sources: [
-        { t: 'IBKR · SafetyPay para LatAm', u: 'https://www.interactivebrokers.com/en/general/about/mediaRelations/8-18-26.php' },
-        { t: 'IBKR · Fondear tu cuenta', u: 'https://brokerage.ibkr.com/en/support/fund-my-account.php' },
-        { t: 'r/merval · Reporte de usuario: SafetyPay', u: 'https://www.reddit.com/r/merval/comments/1wz2gjx/se_viene_la_posibilidad_de_fondear_ibkr_en_pesos/' },
       ],
     });
   }

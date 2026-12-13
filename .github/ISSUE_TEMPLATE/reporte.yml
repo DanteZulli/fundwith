@@ -1,0 +1,55 @@
+---
+name: "Reporte"
+description: "Problema, dato desactualizado o sugerencia."
+title: "[reporte] "
+labels: ["reporte"]
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo"
+      options:
+        - "Algo roto"
+        - "Dato o comisión desactualizada"
+        - "Sugerencia"
+    validations:
+      required: true
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: "¿Qué pasa o qué falta?"
+      description: "Contanos qué ves y en qué parte (camino, tarjeta, input, móvil/escritorio)."
+      placeholder: "Al cambiar la cotización CCL, el ganador no se actualiza…"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: "¿Qué esperabas ver?"
+      description: "Cómo debería comportarse o calcularse."
+    validations:
+      required: false
+  - type: input
+    id: metodo
+    attributes:
+      label: "Camino o proveedor"
+      description: "Ej: ACH, SWIFT, débito directo, USDC."
+      placeholder: "CCL → ACH"
+    validations:
+      required: false
+  - type: input
+    id: fuente
+    attributes:
+      label: "Fuente"
+      description: "Link a la página oficial, tarifario o captura. Si es un reporte de usuario, aclaralo."
+      placeholder: "https://..."
+    validations:
+      required: false
+  - type: input
+    id: donde
+    attributes:
+      label: "¿Dónde lo viste?"
+      description: "URL y navegador/dispositivo si aplica."
+      placeholder: "https://fundwith.dantezulli2004.workers.dev/ — Firefox en Android"
+    validations:
+      required: false

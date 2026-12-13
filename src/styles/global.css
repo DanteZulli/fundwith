@@ -62,11 +62,6 @@ header {
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
-/* No spinners on the fee inputs */
-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-
 /* Dollar type colors: every type carries its own --c */
 .t-oficial { --c: #3b82f6; }
 .t-mep { --c: #22c55e; }
@@ -142,6 +137,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   font-variant-numeric: tabular-nums;
   color: #fff;
 }
+.pill[title] { cursor: help; }
 /* Quote dropdown + hand-typed price inside each card */
 .qrow {
   display: flex;
@@ -291,10 +287,16 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .excluded ul { margin: 0; padding-left: 18px; }
 .excluded li { font-size: 12.5px; color: #7d8896; line-height: 1.7; }
 .excluded strong { color: #cdd7e1; font-weight: 600; }
-.excluded.inviable h2 { color: #f2a95c; }
 .excluded #mep-ccl-spread { color: #f2a95c; }
 .excluded a { color: #7daba0; }
 .excluded a:hover { color: #2ee06f; }
+
+/* Negative results: keep the number, just make the sign obvious. */
+.neg,
+.winner-usd.neg,
+.path-right .usd.neg,
+.path-right .loss.neg,
+.excluded #mep-ccl-spread.neg { color: #f87171; }
 
 footer { margin-top: 22px; font-size: 12.5px; color: #5d6875; line-height: 1.6; }
 footer a { color: #7d8896; }
