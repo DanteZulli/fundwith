@@ -9,12 +9,33 @@
 </p>
 
 <p align="center">
-  <a href="https://fundwith.dantezulli2004.workers.dev/"><strong>Ver demo →</strong></a>
+  <a href="https://github.com/DanteZulli/fundwith/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/DanteZulli/fundwith/actions/workflows/ci.yml/badge.svg" />
+  </a>
+  <img alt="Astro 5" src="https://img.shields.io/badge/Astro-5-BC52EE?logo=astro&logoColor=white" />
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white" />
+  <a href="LICENSE">
+    <img alt="MIT" src="https://img.shields.io/github/license/DanteZulli/fundwith?label=licencia" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://fundwith.dantezulli2004.workers.dev/"><strong>Abrir la app →</strong></a>
 </p>
 
 Compara los caminos para fondear IBKR desde Argentina con cotizaciones en vivo,
 estima el costo de cada uno y muestra cuántos USD llegan. Es un sitio estático,
 sin backend ni cuentas.
+
+## Qué hace
+
+- **Cotizaciones en vivo** de dólar Oficial, MEP, CCL, Cripto y USDC.
+- **Caminos comparados** con la misma moneda de salida: USD en IBKR.
+- **Comisiones editables**: cada tarjeta permite ajustar el costo de tu proveedor.
+- **Comparación clara**: el ganador queda en 0% y el resto muestra cuánto pierde
+  frente al mejor camino y frente al bruto sin comisiones.
+- **Fuentes por camino**: links de referencia, sin valores de proveedores
+  hardcodeados en el texto.
 
 ## Caminos
 
