@@ -62,6 +62,8 @@ export const SOURCES = {
     t: 'Reporte de usuario · depósito directo (Reddit)',
     u: 'https://www.reddit.com/r/merval/comments/1wz2gjx/se_viene_la_posibilidad_de_fondear_ibkr_en_pesos/',
   },
+  author: { t: 'dantezulli.ar', u: 'https://dantezulli.ar' },
+  repo: { t: 'GitHub', u: 'https://github.com/DanteZulli/fundwith' },
 };
 
 export const PATH_INFO = {
