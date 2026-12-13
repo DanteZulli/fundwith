@@ -31,6 +31,7 @@ Guía corta para agentes que tocan este repo.
 just run        # dev server
 just test       # tests
 just coverage   # tests + cobertura
+just links      # chequeo de links externos
 just check      # gate completo
 just build      # build estático
 just deploy     # deploy manual (normalmente no hace falta)

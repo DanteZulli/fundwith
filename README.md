@@ -68,10 +68,11 @@ Requiere Node 20.19+.
 npm install
 npm run dev     # http://localhost:4321
 npm test        # tests
+npm run links   # links externos
 npm run build   # tests + cobertura + build
 ```
 
-Si tenés `just` instalado, `just run`, `just test` y `just check` hacen lo mismo.
+Si tenés `just` instalado, `just run`, `just test`, `just links` y `just check` hacen lo mismo.
 
 ## Datos y fuentes
 

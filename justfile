@@ -14,6 +14,10 @@ run:
 test:
     npm test
 
+# Check external links
+links:
+    npm run links
+
 # Tests + coverage gate
 coverage:
     npm run coverage

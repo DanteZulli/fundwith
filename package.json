@@ -29,6 +29,7 @@
   "scripts": {
     "dev": "astro dev",
     "test": "node --test",
+    "links": "node scripts/check-links.js",
     "coverage": "c8 --check-coverage --lines 90 --functions 90 --branches 85 --reporter=text --reporter=html node --test",
     "build": "npm run coverage && astro build",
     "preview": "astro preview",
