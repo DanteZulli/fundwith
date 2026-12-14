@@ -12,7 +12,7 @@
   <a href="https://github.com/DanteZulli/fundwith/actions/workflows/ci.yml">
     <img alt="CI" src="https://github.com/DanteZulli/fundwith/actions/workflows/ci.yml/badge.svg" />
   </a>
-  <img alt="Astro 5" src="https://img.shields.io/badge/Astro-5-BC52EE?logo=astro&logoColor=white" />
+  <img alt="Astro 7" src="https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white" />
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white" />
   <a href="LICENSE">
     <img alt="MIT" src="https://img.shields.io/github/license/DanteZulli/fundwith?label=licencia" />
@@ -62,7 +62,7 @@ Gana el camino con más USD finales.
 
 ## Desarrollo
 
-Requiere Node 20.19+.
+Requiere Node 22.23.4+ (Astro 7). El repo fija Node 24 en `.node-version`.
 
 ```sh
 npm install
