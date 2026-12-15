@@ -12,18 +12,19 @@ body {
 header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .brand span { display: block; font-size: 12px; font-weight: 400; color: #7d8896; }
 
-.controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #7d8896; }
-.controls input {
+/* Second line: amount left, spreads right (outside the header). */
+.amount-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.amount { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: #cdd7e1; }
+.amount input {
   width: 170px;
   background: #161d26;
   border: 1px solid #26303c;
@@ -42,13 +43,13 @@ header {
   border: 1px solid #1f7a45;
   border-radius: 8px;
   color: #2ee06f;
-  padding: 10px 14px;
-  font-size: 14px;
+  padding: 7px 10px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .refresh-ico { display: inline-flex; }
-.refresh-ico svg { width: 15px; height: 15px; display: block; }
+.refresh-ico svg { width: 13px; height: 13px; display: block; }
 
 /* Dollar type colors: every type carries its own --c */
 .t-oficial { --c: #3b82f6; }
@@ -109,8 +110,8 @@ header {
   text-align: center;
 }
 .chips-note strong { color: #cdd7e1; font-weight: 600; }
-/* Spread pills: split left/right above the winner box. */
-.spreads { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+/* Spread pills: right side of the amount line, split left/right within it. */
+.spreads { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 .spreads .qbox { padding: 14px 18px; min-width: 190px; }
 .spreads .ico svg { width: 18px; height: 18px; }
 .spread-label { display: flex; flex-direction: column; line-height: 1.2; }
@@ -299,15 +300,13 @@ footer { margin-top: 22px; font-size: 12.5px; color: #5d6875; line-height: 1.6; 
 footer a { color: #7d8896; }
 
 @media (max-width: 640px) {
-  /* Nav: logo left, timer right, amount input drops below. */
-  header { align-items: center; }
-  .brand { order: 1; display: flex; align-items: center; gap: 8px; }
+  /* Same layout as before: logo left, timer right; amount and spreads stack below. */
+  .brand { display: flex; align-items: center; gap: 8px; }
   .brand .brand-sub { display: none; }
   .brand-ico { margin-right: 0; }
-  .controls { display: contents; }
-  .refresh-timer { order: 2; margin-left: auto; }
-  .controls label { order: 3; flex: 1 1 100%; }
-  .controls input { width: 100%; }
+  .amount-bar { flex-direction: column; align-items: stretch; }
+  .amount { width: 100%; }
+  .amount input { width: 100%; }
   /* Pills: two columns, price stays tight to its box (centering is in the base rule). */
   .qbox { flex: 0 1 calc(50% - 5px); min-width: 0; }
   .spreads { flex-direction: column; }

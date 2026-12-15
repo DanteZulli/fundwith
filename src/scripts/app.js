@@ -40,19 +40,6 @@ function parseDecimal(value) {
   return Number.isFinite(n) ? n : null;
 }
 
-const fmtAmount = (n) => (Number.isFinite(n) ? n.toLocaleString('en-US') : '');
-
-// Place the caret after the same number of digits it had before formatting.
-function caretAfterDigits(text, digits) {
-  if (digits <= 0) return 0;
-  let seen = 0;
-  for (let i = 0; i < text.length; i++) {
-    if (/\d/.test(text[i])) seen += 1;
-    if (seen === digits) return i + 1;
-  }
-  return text.length;
-}
-
 // Top row: one pill per dollar type, showing the true median of its cheapest quotes.
 function pillsHtml() {
   const entry = (list, priceOf) => {
@@ -69,7 +56,7 @@ function pillsHtml() {
 
 // Spreads from local dollars (MEP/Oficial) to CCL/USDC in their own white
 // pills with a swap icon — derived costs, not quotes, so they sit apart from
-// the quotes row (currently above the winner box, left/right split).
+// the quotes row (currently on the amount line, right of the input).
 function spreadsHtml() {
   const spread = (name, pct) =>
     `<div class="qbox t-spread"><div class="qhead"><span class="ico">${SWAP_ICON}</span><span class="spread-label"><small>spread</small><span class="tname">${name}</span></span><span class="pill${pct != null && pct < 0 ? ' neg' : ''}" title="Spread ${name}: si partís de MEP/Oficial">${pct == null ? '—' : fmt2.format(pct) + '%'}</span></div></div>`;
@@ -251,29 +238,18 @@ function syncFields() {
   });
 }
 
-// Amount input: thousands separators while typing, but the user can clear it.
+// Amount input: what is typed stays exactly as typed (no formatting, no
+// separators). Digits are read for the math only; the box is never rewritten.
 function bindAmount() {
   const input = $('#ars');
   if (!input) return;
-  input.value = fmtAmount(state.ars);
   input.addEventListener('input', () => {
     const digits = input.value.replace(/\D/g, '');
-    if (!digits) {
-      input.value = '';
-      return;
-    }
-    const before = input.value.slice(0, input.selectionStart ?? 0).replace(/\D/g, '').length;
+    if (!digits) return;
     const n = parseInt(digits, 10);
     if (!Number.isFinite(n)) return;
     state.ars = n;
-    const formatted = fmtAmount(n);
-    input.value = formatted;
-    const pos = caretAfterDigits(formatted, before);
-    input.setSelectionRange(pos, pos);
     render();
-  });
-  input.addEventListener('blur', () => {
-    input.value = fmtAmount(state.ars);
   });
 }
 
