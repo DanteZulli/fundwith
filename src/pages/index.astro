@@ -40,6 +40,14 @@ import { SOURCES } from '../lib/content.js';
       <h2>Aclaraciones</h2>
       <ul>
         <li>
+          <strong>Sin afiliación ni recomendación</strong> — fundwith es una herramienta informativa
+          e independiente. No estamos afiliados a Interactive Brokers (IBKR), Wallbit, Global66 ni a
+          ningún otro proveedor mencionado, no representamos a ninguno y no recibimos comisiones por
+          las opciones comparadas. Las cotizaciones y comisiones son estimaciones de referencia; no es
+          asesoramiento financiero ni una recomendación de inversión. Verificá siempre en la fuente
+          oficial antes de operar.
+        </li>
+        <li>
           <strong>Conversión de dólares locales</strong> — los caminos arrancan desde CCL. Si partís de
           MEP u Oficial y los enviás a una wallet que convierte desde EE.UU., pagás el spread MEP→CCL
           (hoy <strong id="mep-ccl-spread">—</strong>). No es un cargo aparte: es la diferencia entre
@@ -77,6 +85,8 @@ import { SOURCES } from '../lib/content.js';
 
     <footer>
       Precios en vivo de <a href={SOURCES.comparadolar.u} target="_blank" rel="noreferrer">comparadolar.ar</a>.<br />
+      Herramienta informativa e independiente, sin afiliación con IBKR, Wallbit, Global66 ni otros
+      proveedores. No es asesoramiento financiero.<br />
       Hecho por Dante Zulli ·
       <a href={SOURCES.author.u} target="_blank" rel="noreferrer">{SOURCES.author.t}</a> ·
       <a href={SOURCES.repo.u} target="_blank" rel="noreferrer">{SOURCES.repo.t}</a>.
