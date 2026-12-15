@@ -109,8 +109,8 @@ header {
   text-align: center;
 }
 .chips-note strong { color: #cdd7e1; font-weight: 600; }
-/* Spread pills: own row below the quotes note, bigger than the quote pills. */
-.spreads { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 18px; }
+/* Spread pills: split left/right above the winner box. */
+.spreads { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .spreads .qbox { padding: 14px 18px; min-width: 190px; }
 .spreads .ico svg { width: 18px; height: 18px; }
 .spread-label { display: flex; flex-direction: column; line-height: 1.2; }
@@ -310,6 +310,7 @@ footer a { color: #7d8896; }
   .controls input { width: 100%; }
   /* Pills: two columns, price stays tight to its box (centering is in the base rule). */
   .qbox { flex: 0 1 calc(50% - 5px); min-width: 0; }
+  .spreads { flex-direction: column; }
   .spreads .qbox { min-width: 0; }
   .winner { padding: 24px 14px; }
 }

@@ -67,9 +67,9 @@ function pillsHtml() {
   return usd + one('USDC', entry(usdcQuotes(), (q) => q.totalAsk));
 }
 
-// Spreads from local dollars (MEP/Oficial) to CCL/USDC in their own white row
-// under the quotes note, with a swap icon — they are derived costs, not
-// quotes, so they sit apart from the quotes row and read bigger.
+// Spreads from local dollars (MEP/Oficial) to CCL/USDC in their own white
+// pills with a swap icon — derived costs, not quotes, so they sit apart from
+// the quotes row (currently above the winner box, left/right split).
 function spreadsHtml() {
   const spread = (name, pct) =>
     `<div class="qbox t-spread"><div class="qhead"><span class="ico">${SWAP_ICON}</span><span class="spread-label"><small>spread</small><span class="tname">${name}</span></span><span class="pill${pct != null && pct < 0 ? ' neg' : ''}" title="Spread ${name}: si partís de MEP/Oficial">${pct == null ? '—' : fmt2.format(pct) + '%'}</span></div></div>`;
