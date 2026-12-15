@@ -15,7 +15,7 @@ import {
   mepUsdcSpreadPct,
   USD_TYPES,
 } from '../lib/calc.js';
-import { TYPE_ICON } from '../lib/icons.js';
+import { TYPE_ICON, SWAP_ICON } from '../lib/icons.js';
 
 // comparadolar refreshes its quotes every 5 minutes.
 const REFRESH_MS = 5 * 60 * 1000;
@@ -63,17 +63,17 @@ function pillsHtml() {
     const title = n ? `Mediana de las ${n} cotizaciones más baratas` : 'Sin cotizaciones';
     return `<div class="qbox t-${type.toLowerCase()}"><div class="qhead"><span class="ico">${TYPE_ICON[type]}</span><span class="tname">${type}</span><span class="pill" title="${title}">${value == null ? '—' : fmt2.format(value)}</span></div></div>`;
   };
-  // Spreads from local dollars (MEP/Oficial) to CCL/USDC, up top so the cost
-  // of starting in MEP/Oficial is visible next to the quotes themselves.
-  const spread = (name, type, pct) =>
-    `<div class="qbox t-${type.toLowerCase()}"><div class="qhead"><span class="ico">${TYPE_ICON[type]}</span><span class="tname">${name}</span><span class="pill${pct != null && pct < 0 ? ' neg' : ''}" title="Spread ${name}: si partís de MEP/Oficial">${pct == null ? '—' : fmt2.format(pct) + '%'}</span></div></div>`;
   const usd = USD_TYPES.map((t) => one(t, entry(quotesOf(t), (q) => q.ask))).join('');
-  return (
-    usd +
-    one('USDC', entry(usdcQuotes(), (q) => q.totalAsk)) +
-    spread('MEP→CCL', 'CCL', mepCclSpreadPct()) +
-    spread('MEP→USDC', 'USDC', mepUsdcSpreadPct())
-  );
+  return usd + one('USDC', entry(usdcQuotes(), (q) => q.totalAsk));
+}
+
+// Spreads from local dollars (MEP/Oficial) to CCL/USDC in their own white row
+// under the quotes note, with a swap icon — they are derived costs, not
+// quotes, so they sit apart from the quotes row and read bigger.
+function spreadsHtml() {
+  const spread = (name, pct) =>
+    `<div class="qbox t-spread"><div class="qhead"><span class="ico">${SWAP_ICON}</span><span class="spread-label"><small>spread</small><span class="tname">${name}</span></span><span class="pill${pct != null && pct < 0 ? ' neg' : ''}" title="Spread ${name}: si partís de MEP/Oficial">${pct == null ? '—' : fmt2.format(pct) + '%'}</span></div></div>`;
+  return spread('MEP→CCL', mepCclSpreadPct()) + spread('MEP→USDC', mepUsdcSpreadPct());
 }
 
 // Quote selector inside each path card: dropdown with the 10 cheapest quotes,
@@ -144,6 +144,7 @@ function render() {
   const winner = paths[0];
 
   $('#chips').innerHTML = pillsHtml();
+  $('#spreads').innerHTML = spreadsHtml();
   renderSpread();
 
   if (!winner) {
