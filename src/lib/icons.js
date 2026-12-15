@@ -21,6 +21,9 @@ const banknote = svg(
   '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
 );
 const arrowRight = svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>');
+const refreshCw = svg(
+  '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+);
 const chartLine = svg('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>');
 // One icon per dollar type: bank, bond paper, globe, digital, USD circle.
 export const TYPE_ICON = {
@@ -33,3 +36,6 @@ export const TYPE_ICON = {
 
 // Brand mark: pesos → growth (ARS → IBKR).
 export const BRAND_MARK = banknote + arrowRight + chartLine;
+
+// Refresh-button mark: countdown to the next auto-refresh, click to reload now.
+export const REFRESH_ICON = refreshCw;

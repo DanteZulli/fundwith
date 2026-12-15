@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { BRAND_MARK } from '../lib/icons.js';
+import { BRAND_MARK, REFRESH_ICON } from '../lib/icons.js';
 import { SOURCES } from '../lib/content.js';
 ---
 
@@ -21,10 +21,9 @@ import { SOURCES } from '../lib/content.js';
           >Monto en pesos
           <input id="ars" type="text" inputmode="numeric" value="1,000,000" autocomplete="off" />
         </label>
-        <button id="btn-refresh" type="button">Actualizar</button>
-        <span id="spinner" class="spinner" aria-hidden="true" hidden></span>
-        <small id="status" class="status">cargando…</small>
-        <small id="next" class="status next"></small>
+        <button id="btn-refresh" class="refresh-btn" type="button" title="Actualizar ahora" aria-label="Actualizar cotizaciones ahora">
+          <span class="refresh-ico" set:html={REFRESH_ICON}></span><span id="refresh-label">…</span>
+        </button>
       </div>
     </header>
 
