@@ -19,16 +19,7 @@ export const fmt2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, m
 export const API = {
   usd: 'https://api.comparadolar.ar/usd',
   usdc: 'https://api.comparadolar.ar/usdc',
-  // BCRA "Estadísticas monetarias" v4: series 4 = minorista, 5 = mayorista de referencia.
-  bcraMinor: 'https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/4?limit=1',
-  bcraMayor: 'https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/5?limit=1',
 };
-
-// Latest value of a BCRA v4 series: { fecha, valor } or null.
-export function bcraValue(resp) {
-  const d = resp?.results?.[0]?.detalle?.[0];
-  return d && d.valor != null ? { fecha: d.fecha, valor: d.valor } : null;
-}
 
 export const USD_TYPES = ['Oficial', 'MEP', 'CCL', 'Cripto'];
 
@@ -48,8 +39,6 @@ export const state = {
   pick: { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null },
   // Hand-typed price per dollar type: wins over the dropdown while set.
   manual: { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null },
-  // BCRA reference rates (daily), shown as pills only.
-  bcra: { minor: null, mayor: null },
   params: structuredClone(DEFAULT_PARAMS),
 };
 

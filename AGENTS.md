@@ -35,7 +35,7 @@ backend: the browser fetches the quote APIs directly.
 
 ## Rules
 
-- Quotes and provider names come from the API (`comparadolar.ar` and BCRA). Do not
+- Quotes and provider names come from the API (`comparadolar.ar`). Do not
   hardcode provider tables or example values.
 - Default fees live only in `DEFAULT_PARAMS` (`src/lib/calc.js`). They are editable
   estimates; do not duplicate them in copy or the README.

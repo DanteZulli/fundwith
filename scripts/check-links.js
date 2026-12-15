@@ -1,8 +1,8 @@
 // Checks that every external URL used by the app still responds.
 // Run with: npm run links
 //
-// HEAD first; some servers (the BCRA API, for example) reject HEAD with 404
-// while serving GET fine, so retry with GET before reporting a failure.
+// HEAD first; some servers reject HEAD with 404 while serving GET fine,
+// so retry with GET before reporting a failure.
 import { readFileSync } from 'node:fs';
 import { SOURCES } from '../src/lib/content.js';
 import { API } from '../src/lib/calc.js';

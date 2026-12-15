@@ -22,10 +22,6 @@ const banknote = svg(
 );
 const arrowRight = svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>');
 const chartLine = svg('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>');
-const building2 = svg(
-  '<path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>',
-);
-
 // One icon per dollar type: bank, bond paper, globe, digital, USD circle.
 export const TYPE_ICON = {
   Oficial: landmark,
@@ -34,9 +30,6 @@ export const TYPE_ICON = {
   Cripto: bitcoin,
   USDC: circleDollar,
 };
-
-// Central bank mark for the BCRA reference pills.
-export const BCRA_ICON = building2;
 
 // Brand mark: pesos → growth (ARS → IBKR).
 export const BRAND_MARK = banknote + arrowRight + chartLine;

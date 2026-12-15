@@ -77,7 +77,6 @@ Si tenés `just` instalado, `just run`, `just test`, `just links` y `just check`
 ## Datos y fuentes
 
 - Cotizaciones: `https://api.comparadolar.ar/{usd,usdc}` (refresco ~5 min).
-- Tasas oficiales: API de estadísticas del BCRA.
 - Textos y links externos: `src/lib/content.js`.
 
 ## Licencia

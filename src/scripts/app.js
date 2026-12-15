@@ -11,11 +11,10 @@ import {
   usdcQuotes,
   top10,
   medianPrice,
-  bcraValue,
   mepCclSpreadPct,
   USD_TYPES,
 } from '../lib/calc.js';
-import { TYPE_ICON, BCRA_ICON } from '../lib/icons.js';
+import { TYPE_ICON } from '../lib/icons.js';
 
 // comparadolar refreshes its quotes every 5 minutes.
 const REFRESH_MS = 5 * 60 * 1000;
@@ -53,8 +52,7 @@ function caretAfterDigits(text, digits) {
   return text.length;
 }
 
-// Top row: one pill per dollar type, showing the true median of its cheapest
-// quotes, plus the BCRA reference rates (daily, not selectable).
+// Top row: one pill per dollar type, showing the true median of its cheapest quotes.
 function pillsHtml() {
   const entry = (list, priceOf) => {
     const top = top10(list, priceOf);
@@ -64,17 +62,8 @@ function pillsHtml() {
     const title = n ? `Mediana de las ${n} cotizaciones más baratas` : 'Sin cotizaciones';
     return `<div class="qbox t-${type.toLowerCase()}"><div class="qhead"><span class="ico">${TYPE_ICON[type]}</span><span class="tname">${type}</span><span class="pill" title="${title}">${value == null ? '—' : fmt2.format(value)}</span></div></div>`;
   };
-  const ref = (name, v) => {
-    const date = v?.fecha ? v.fecha.slice(8, 10) + '/' + v.fecha.slice(5, 7) : '';
-    return `<div class="qbox t-bcra"><div class="qhead"><span class="ico">${BCRA_ICON}</span><span class="tname">${name}</span><span class="pill"${v ? ` title="BCRA · ${date}"` : ''}>${v ? fmt2.format(v.valor) : '—'}</span></div></div>`;
-  };
   const usd = USD_TYPES.map((t) => one(t, entry(quotesOf(t), (q) => q.ask))).join('');
-  return (
-    usd +
-    one('USDC', entry(usdcQuotes(), (q) => q.totalAsk)) +
-    ref('BCRA min.', state.bcra.minor) +
-    ref('BCRA may.', state.bcra.mayor)
-  );
+  return usd + one('USDC', entry(usdcQuotes(), (q) => q.totalAsk));
 }
 
 // Quote selector inside each path card: dropdown with the 10 cheapest quotes,
@@ -161,6 +150,7 @@ function render() {
     <div class="winner-label">Camino más barato</div>
     <div class="winner-name">${esc(winner.name)}</div>
     <div class="winner-usd${winnerCls}">${fmt2.format(winner.final)} <span>USD</span></div>
+    <div class="winner-sub"><em>(aproximadamente)</em></div>
     <div class="winner-sub">Llegan a IBKR con ${fmt0.format(state.ars)} ARS · cotización ${esc(winner.quote)}</div>`;
 
   $('#cards').innerHTML = paths
@@ -346,11 +336,6 @@ function tickNext() {
   el.textContent = `· próxima en ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-async function jsonOrNull(url) {
-  const r = await fetch(url);
-  return r.ok ? r.json() : null;
-}
-
 async function load() {
   if (loading) return;
   loading = true;
@@ -358,17 +343,12 @@ async function load() {
   if (spinner) spinner.hidden = false;
   setStatus('actualizando…', 'busy pulse');
   try {
-    const [usd, usdc, minor, mayor] = await Promise.all([
+    const [usd, usdc] = await Promise.all([
       fetch(API.usd).then((r) => r.json()),
       fetch(API.usdc).then((r) => r.json()),
-      jsonOrNull(API.bcraMinor).catch(() => null),
-      jsonOrNull(API.bcraMayor).catch(() => null),
     ]);
     state.usd = Array.isArray(usd) ? usd : (usd?.data ?? []);
     state.usdc = Array.isArray(usdc) ? usdc : (usdc?.data ?? []);
-    // BCRA is reference only: a failure never breaks the quotes.
-    state.bcra.minor = bcraValue(minor);
-    state.bcra.mayor = bcraValue(mayor);
     render();
     setStatus(`actualizado ${new Date().toLocaleTimeString('es-AR')}`);
   } catch (err) {

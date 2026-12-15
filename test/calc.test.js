@@ -11,7 +11,6 @@ import {
   medianPrice,
   nearestMedian,
   pctMin,
-  bcraValue,
   mepCclSpreadPct,
   bestUsd,
   bestUsdc,
@@ -53,7 +52,6 @@ function reset() {
   state.ars = 1000000;
   state.pick = { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null };
   state.manual = { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null };
-  state.bcra = { minor: null, mayor: null };
   state.params = structuredClone(DEFAULT_PARAMS);
 }
 
@@ -61,14 +59,6 @@ beforeEach(reset);
 
 const by = (id) => buildPaths().find((p) => p.id === id);
 const near = (got, want, msg) => assert.ok(Math.abs(got - want) < 0.01, `${msg}: ${got} vs ${want}`);
-
-test('BCRA series: latest value parsed, missing payload tolerated', () => {
-  const bv = bcraValue({ results: [{ detalle: [{ fecha: '2026-12-01', valor: 1641.58 }] }] });
-  near(bv.valor, 1641.58, 'bcra minorista value');
-  assert.equal(bv.fecha, '2026-12-01');
-  assert.equal(bcraValue(null), null);
-  assert.equal(bcraValue({ results: [{ detalle: [] }] }), null);
-});
 
 test('stale, conditioned and price-less quotes are dropped', () => {
   assert.equal(quotesOf('Oficial').length, 1, 'stale quote dropped');

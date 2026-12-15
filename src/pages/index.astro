@@ -15,7 +15,7 @@ import { SOURCES } from '../lib/content.js';
   </head>
   <body>
     <header>
-      <div class="brand"><span class="brand-ico" set:html={BRAND_MARK}></span>fundwith<span>Fondear IBKR desde Argentina</span></div>
+      <div class="brand"><span class="brand-ico" set:html={BRAND_MARK}></span>fundwith<span class="brand-sub">Fondear IBKR desde Argentina</span></div>
       <div class="controls">
         <label
           >Monto en pesos
@@ -47,9 +47,9 @@ import { SOURCES } from '../lib/content.js';
           <a href={SOURCES.cclGuide.u} target="_blank" rel="noreferrer">{SOURCES.cclGuide.t}</a>
         </li>
         <li>
-          <strong>Comisiones estimadas</strong> — los valores por defecto son promedios editables.
-          Ajustá cada input con el costo real de tu proveedor. Antes de elegir, compará el costo total:
-          cotización + comisión + red + conversión.
+          <strong>Comisiones estimadas</strong> — los valores por defecto son promedios editables y
+          los valores finales también son estimados. Ajustá cada input con el costo real de tu
+          proveedor. Antes de elegir, compará el costo total: cotización + comisión + red + conversión.
         </li>
       </ul>
     </section>
@@ -76,9 +76,7 @@ import { SOURCES } from '../lib/content.js';
     </section>
 
     <footer>
-      Precios en vivo de <a href={SOURCES.comparadolar.u} target="_blank" rel="noreferrer">comparadolar.ar</a> ·
-      tipos de cambio del <a href={SOURCES.bcra.u} target="_blank" rel="noreferrer">BCRA</a>.
-      Sitio estático, sin backend ni trackers.<br />
+      Precios en vivo de <a href={SOURCES.comparadolar.u} target="_blank" rel="noreferrer">comparadolar.ar</a>.<br />
       Hecho por Dante Zulli ·
       <a href={SOURCES.author.u} target="_blank" rel="noreferrer">{SOURCES.author.t}</a> ·
       <a href={SOURCES.repo.u} target="_blank" rel="noreferrer">{SOURCES.repo.t}</a>.

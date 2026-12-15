@@ -5,7 +5,6 @@
 
 export const SOURCES = {
   comparadolar: { t: 'Cotizaciones en vivo (comparadolar)', u: 'https://comparadolar.ar' },
-  bcra: { t: 'Tipos de cambio oficiales (BCRA)', u: 'https://www.bcra.gob.ar' },
   ibkrFund: {
     t: 'Fondear tu cuenta (IBKR)',
     u: 'https://brokerage.ibkr.com/en/support/fund-my-account.php',
