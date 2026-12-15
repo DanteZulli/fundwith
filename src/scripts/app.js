@@ -31,7 +31,6 @@ const esc = (s) =>
 let timer = null;
 let nextAt = 0;
 let loading = false;
-let failed = false;
 
 // Parse a decimal typed with a comma or a dot. Returns null when it is not a number.
 function parseDecimal(value) {
@@ -329,26 +328,18 @@ function bindBlur() {
   });
 }
 
-// The refresh button is the timer: countdown to the next auto-refresh,
-// spinning while loading, error state on failure. Clicking it reloads now.
-function updateRefreshBtn() {
-  const btn = $('#btn-refresh');
+// Auto-refresh only: this label is just the countdown to the next tick.
+// The fetch itself changes nothing on screen (no shift, no state styles).
+function updateTimer() {
   const label = $('#refresh-label');
-  if (!btn || !label) return;
-  btn.classList.toggle('spinning', loading);
-  btn.classList.toggle('err', failed && !loading);
-  if (loading) label.textContent = 'actualizando…';
-  else if (failed) label.textContent = 'sin conexión';
-  else if (nextAt) {
-    const s = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
-    label.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  } else label.textContent = '…';
+  if (!label || !nextAt) return;
+  const s = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+  label.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 async function load() {
   if (loading) return;
   loading = true;
-  updateRefreshBtn();
   try {
     const [usd, usdc] = await Promise.all([
       fetch(API.usd).then((r) => r.json()),
@@ -356,20 +347,17 @@ async function load() {
     ]);
     state.usd = Array.isArray(usd) ? usd : (usd?.data ?? []);
     state.usdc = Array.isArray(usdc) ? usdc : (usdc?.data ?? []);
-    failed = false;
     render();
   } catch (err) {
-    failed = true;
     console.error('quote fetch failed:', err);
   } finally {
     loading = false;
     nextAt = Date.now() + REFRESH_MS;
-    updateRefreshBtn();
+    updateTimer();
   }
 }
 
 export function init() {
-  $('#btn-refresh').addEventListener('click', () => load());
   bindAmount();
   bindFields();
   bindManual();
@@ -377,7 +365,7 @@ export function init() {
   bindBlur();
   load();
   timer = setInterval(() => load(), REFRESH_MS);
-  setInterval(updateRefreshBtn, 1000);
+  setInterval(updateTimer, 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInterval(timer);
@@ -386,6 +374,6 @@ export function init() {
       load();
       timer = setInterval(() => load(), REFRESH_MS);
     }
-    updateRefreshBtn();
+    updateTimer();
   });
 }

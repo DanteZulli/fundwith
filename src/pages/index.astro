@@ -21,10 +21,10 @@ import { SOURCES } from '../lib/content.js';
           >Monto en pesos
           <input id="ars" type="text" inputmode="numeric" value="1,000,000" autocomplete="off" />
         </label>
+        <span class="refresh-timer" title="Se actualiza solo cada 5 minutos">
+          <span class="refresh-ico" set:html={REFRESH_ICON}></span><span id="refresh-label">5:00</span>
+        </span>
       </div>
-      <button id="btn-refresh" class="refresh-btn" type="button" title="Actualizar ahora · se refresca solo cada 5 min" aria-label="Actualizar cotizaciones ahora">
-        <span class="refresh-ico" set:html={REFRESH_ICON}></span><span id="refresh-label">…</span>
-      </button>
     </header>
 
     <section id="winner" class="winner"></section>
