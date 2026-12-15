@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 
 // Fully static site: `dist/` is served directly by Cloudflare Workers assets.
 export default defineConfig({
+  site: 'https://fundwith.dantezulli.ar',
   // Astro 7 defaults to JSX whitespace rules, which drops spaces between inline
   // elements. Keep the HTML-aware behaviour so the existing copy renders as is.
   compressHTML: true,
