@@ -117,6 +117,15 @@ export function mepCclSpreadPct() {
   return (ccl.ask / mep.ask - 1) * 100;
 }
 
+// Same idea toward USDC: what you pay if you buy MEP first and then convert
+// to USDC at the USDC quote.
+export function mepUsdcSpreadPct() {
+  const mep = bestUsd('MEP');
+  const usdc = bestUsdc();
+  if (!mep?.ask || !usdc?.totalAsk) return null;
+  return (usdc.totalAsk / mep.ask - 1) * 100;
+}
+
 export function buildPaths() {
   const ars = state.ars;
   const out = [];

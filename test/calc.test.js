@@ -12,6 +12,7 @@ import {
   nearestMedian,
   pctMin,
   mepCclSpreadPct,
+  mepUsdcSpreadPct,
   bestUsd,
   bestUsdc,
 } from '../src/lib/calc.js';
@@ -95,8 +96,10 @@ test('ACH and SWIFT use the CCL quote', () => {
 
 test('spread lives in the clarifications section', () => {
   near(mepCclSpreadPct(), (1751 / 1650 - 1) * 100, 'mep→ccl spread');
+  near(mepUsdcSpreadPct(), (1750 / 1650 - 1) * 100, 'mep→usdc spread');
   state.usd = [];
   assert.equal(mepCclSpreadPct(), null, 'no quotes means no spread');
+  assert.equal(mepUsdcSpreadPct(), null, 'no quotes means no spread');
 });
 
 test('path arithmetic on the median quotes', () => {
