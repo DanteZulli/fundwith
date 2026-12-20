@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { BRAND_MARK, REFRESH_ICON } from '../lib/icons.js';
+import { BRAND_MARK, REFRESH_ICON, TYPE_ICON, BANKNOTE_ICON } from '../lib/icons.js';
 import { SOURCES } from '../lib/content.js';
 ---
 
@@ -21,18 +21,58 @@ import { SOURCES } from '../lib/content.js';
       </span>
     </header>
 
-    <div class="amount-bar">
-      <label class="amount"
-        >Monto en pesos:
-        <input id="ars" type="text" inputmode="numeric" value="1000000" autocomplete="off" />
-      </label>
-      <section id="spreads" class="spreads"></section>
-    </div>
-    <section id="winner" class="winner"></section>
-    <section id="chips" class="chips"></section>
+    <section class="top-bar rates-2">
+      <div class="have">
+        <label class="top-label" for="have-amount">Tengo…</label>
+        <div class="have-row">
+          <input
+            id="have-amount"
+            type="text"
+            inputmode="decimal"
+            value="1000000"
+            autocomplete="off"
+            aria-label="Monto que tenés"
+          />
+          <select id="have-type" class="qsel have-sel" aria-label="Divisa que tenés">
+            <option value="ARS" selected>Pesos</option>
+            <option value="MEP">MEP</option>
+            <option value="CCL">CCL</option>
+            <option value="USDC">USDC</option>
+          </select>
+        </div>
+        <div class="have-btns" role="group" aria-label="Divisa que tenés">
+          <button type="button" class="have-btn sel" data-have="ARS" aria-pressed="true"><span class="ico" set:html={BANKNOTE_ICON}></span>Pesos</button>
+          <button type="button" class="have-btn" data-have="MEP" aria-pressed="false"><span class="ico" set:html={TYPE_ICON.MEP}></span>MEP</button>
+          <button type="button" class="have-btn" data-have="CCL" aria-pressed="false"><span class="ico" set:html={TYPE_ICON.CCL}></span>CCL</button>
+          <button type="button" class="have-btn" data-have="USDC" aria-pressed="false"><span class="ico" set:html={TYPE_ICON.USDC}></span>USDC</button>
+        </div>
+      </div>
+      <div class="rates">
+        <div class="rates-head">
+          <span class="top-label">Compro a…</span>
+          <span class="top-label rates-head-cost">Convertirlo me cuesta…</span>
+        </div>
+        <!-- Placeholder rows at final height: replaced by JS on first load. -->
+        <div id="rates">
+          <div class="rate-row t-ccl"><span class="rate-name"><span class="ico" set:html={TYPE_ICON.CCL}></span>CCL</span><span class="rate-pick muted">—</span><span class="rate-cost none">—</span></div>
+          <div class="rate-row t-usdc"><span class="rate-name"><span class="ico" set:html={TYPE_ICON.USDC}></span>USDC</span><span class="rate-pick muted">—</span><span class="rate-cost none">—</span></div>
+        </div>
+      </div>
+    </section>
+    <section id="winner" class="winner">
+      <p class="winner-name">Calculando cotizaciones…</p>
+      <p class="winner-sub">Sin datos utilizables por ahora.</p>
+    </section>
+    <section id="chips" class="chips">
+      <div class="qbox t-oficial"><div class="qhead"><span class="ico" set:html={TYPE_ICON.Oficial}></span><span class="tname">Oficial</span><span class="pill">—</span></div></div>
+      <div class="qbox t-mep"><div class="qhead"><span class="ico" set:html={TYPE_ICON.MEP}></span><span class="tname">MEP</span><span class="pill">—</span></div></div>
+      <div class="qbox t-ccl"><div class="qhead"><span class="ico" set:html={TYPE_ICON.CCL}></span><span class="tname">CCL</span><span class="pill">—</span></div></div>
+      <div class="qbox t-cripto"><div class="qhead"><span class="ico" set:html={TYPE_ICON.Cripto}></span><span class="tname">Cripto</span><span class="pill">—</span></div></div>
+      <div class="qbox t-usdc"><div class="qhead"><span class="ico" set:html={TYPE_ICON.USDC}></span><span class="tname">USDC</span><span class="pill">—</span></div></div>
+    </section>
     <p class="chips-note">
       Los pills muestran la <strong>mediana</strong> de las cotizaciones más baratas de cada tipo.
-      El selector de cada tarjeta arranca en la cotización más cercana a esa mediana.
+      El selector de cotizaciones de arriba arranca en la más cercana a esa mediana.
     </p>
     <main id="cards" class="cards"></main>
 
@@ -48,16 +88,30 @@ import { SOURCES } from '../lib/content.js';
           oficial antes de operar.
         </li>
         <li>
-          <strong>Conversión de dólares locales</strong> — los caminos arrancan desde CCL. Si partís de
-          MEP u Oficial y los enviás a una wallet que convierte desde EE.UU., pagás el spread MEP→CCL
-          (hoy <strong id="mep-ccl-spread">—</strong>). No es un cargo aparte: es la diferencia entre
-          ambos tipos de cambio.
-          <a href={SOURCES.cclGuide.u} target="_blank" rel="noreferrer">{SOURCES.cclGuide.t}</a>
+          <strong>Spreads negativos</strong> — si la cotización de la divisa de destino es más barata
+          que la de origen, la cuenta da más unidades de las que tenés. En la práctica, la mayoría de
+          las wallets convierte entre dólares y USDC a 1 a 1 dentro de la app, así que esa diferencia
+          a favor normalmente no se acredita. La app modela la conversión a la cotización elegida, así
+          que tomá esos casos como optimistas.
         </li>
         <li>
           <strong>Comisiones estimadas</strong> — los valores por defecto son promedios editables y
           los valores finales también son estimados. Ajustá cada input con el costo real de tu
           proveedor. Antes de elegir, compará el costo total: cotización + comisión + red + conversión.
+        </li>
+        <li>
+          <strong>Los caminos más cortos primero</strong> — las opciones de «Compro a…» y las tarjetas
+          se muestran u ocultan según la divisa que tenés en «Tengo…»: solo aparecen los destinos
+          directos de cada camino (CCL y USDC, más tu divisa si es MEP) y el débito directo solo desde
+          pesos, ordenados de mayor a menor USD final. El criterio es el de acá abajo: menos
+          conversiones y saltos entre plataformas, menos spreads y comisiones en el medio.
+        </li>
+        <li>
+          <strong>Cada salto entre plataformas puede costar</strong> — como no todas las plataformas
+          tienen todas las divisas, mover fondos y reconvertir de una app a otra puede sumar un spread
+          o una comisión interna por conversión que no está modelado y que recién se ve al confirmar la
+          operación final. Cuantas menos conversiones y movimientos entre apps, menos chances de perder
+          en spreads y comisiones.
         </li>
       </ul>
     </section>

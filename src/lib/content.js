@@ -89,7 +89,7 @@ export const PATH_INFO = {
     },
     tips: [
       'Depositás pesos en una billetera con cuenta en EE.UU. y te acredita USD a cotización CCL.',
-      'Si partís de dólares locales (MEP u Oficial), la conversión a CCL paga el spread; mirá la aclaración debajo de las tarjetas.',
+      'Si partís de otra divisa, el renglón de conversión ya muestra cuánto CCL recibís aplicado el spread.',
       'Ajustá la comisión de tu billetera.',
       'Verificá si tu broker cobra por recibir.',
       'Verificá que tu billetera permita transferencias ACH a brokers.',
@@ -103,7 +103,7 @@ export const PATH_INFO = {
       ach: 'Comisión de la cuenta en EE.UU. al enviar por ACH.',
     },
     tips: [
-      'El camino arranca en CCL; si partís de MEP u Oficial, pagás el spread de conversión.',
+      'Si partís de otra divisa, la conversión a CCL ya está aplicada en el renglón inicial de la tarjeta.',
       'IBKR no acepta cables directos desde bancos argentinos: primero a tu banco en EE.UU.',
       'Al girar al exterior pueden aplicar restricciones cambiarias; revisá la normativa vigente.',
       'Ajustá las comisiones de tu banco y de la cuenta receptora.',

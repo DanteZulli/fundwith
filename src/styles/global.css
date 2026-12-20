@@ -21,11 +21,25 @@ header {
 .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .brand span { display: block; font-size: 12px; font-weight: 400; color: #7d8896; }
 
-/* Second line: amount left, spreads right (outside the header). */
-.amount-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.amount { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: #cdd7e1; }
-.amount input {
-  width: 170px;
+/* Top section, above the winner: two columns — "Tengo…" and the unified
+   rates table (one row per dollar-like type, quote picker + conversion cost). */
+.top-bar {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+/* Left column stretches to the rates block height; its buttons fill the rest. */
+.have { display: flex; flex-direction: column; }
+.top-label { display: block; font-size: 16px; font-weight: 700; color: #cdd7e1; margin-bottom: 8px; }
+/* Amount on its own line; on desktop the currency is picked with the
+   quarter-buttons below (the joined select is the mobile control). */
+.have-row { display: flex; }
+.have-row input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
   background: #161d26;
   border: 1px solid #26303c;
   border-radius: 8px;
@@ -34,6 +48,77 @@ header {
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
+.have-row input:focus { outline: 1px solid #2ee06f; border-color: #2ee06f; }
+.have-row .have-sel { display: none; flex: 0 0 112px; border-radius: 0 8px 8px 0; font-size: 14px; padding: 9px 26px 9px 10px; }
+/* Currency buttons distributed in quarters (2×2), one selected. */
+.have-btns { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; flex: 1; gap: 8px; margin-top: 8px; }
+.have-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #161d26;
+  border: 1px solid #26303c;
+  border-radius: 8px;
+  color: #7d8896;
+  padding: 11px 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Two-row rates table (no MEP row): buttons in one row of quarters, same
+   height as the second rate row, so both columns share the same bands. */
+.top-bar.rates-2 .have-btns { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 48px; flex: none; }
+/* Button icons stay neutral: same mark as the rates rows, no type color. */
+.have-btn .ico { color: inherit; }
+.have-btn .ico svg { width: 15px; height: 15px; }
+.have-btn.sel { background: #0f2318; border-color: #1f7a45; color: #2ee06f; }
+.have-btn:focus-visible { outline: 1px solid #2ee06f; outline-offset: 1px; }
+/* Rates table rows: divisa | picker | conversion cost. */
+.rate-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 190px;
+  gap: 12px;
+  align-items: center;
+  height: 48px;
+}
+/* Table titles sit at the block edges, on the same single line as "Tengo…",
+   so both columns start their content on the same baseline. */
+.rates-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+.rates-head .top-label { margin-bottom: 0; }
+.rates-head-cost { text-align: right; }
+.rate-row {
+  background: #141b23;
+  border: 1px solid #232c37;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+.rate-row:last-child { margin-bottom: 0; }
+.rate-row.held { border-color: #1f7a45; background: #101c14; }
+.rate-name { display: flex; align-items: center; gap: 7px; color: var(--c); font-weight: 700; font-size: 14px; }
+.rate-pick { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rate-pick .qsel { flex: 1; min-width: 0; }
+.rate-cost {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+  color: #f2a95c;
+  font-variant-numeric: tabular-nums;
+}
+.rate-cost.neg { color: #f87171; }
+.rate-cost.held { font-size: 13px; font-weight: 600; color: #5fd793; }
+.rate-cost.none { font-weight: 400; color: #5d6875; }
 /* Auto-refresh countdown: green timer, static (the fetch is invisible). */
 .refresh-timer {
   display: inline-flex;
@@ -57,7 +142,6 @@ header {
 .t-ccl { --c: #a855f7; }
 .t-cripto { --c: #f59e0b; }
 .t-usdc { --c: #06b6d4; }
-.t-spread { --c: #e6edf3; }
 .ico { display: inline-flex; align-items: center; color: var(--c); }
 .ico svg { width: 14px; height: 14px; display: block; }
 .badge .ico svg { width: 11px; height: 11px; }
@@ -77,6 +161,7 @@ header {
   padding: 30px 20px;
   text-align: center;
   margin-bottom: 16px;
+  min-height: 190px;
 }
 .winner-label {
   font-size: 12px;
@@ -110,15 +195,6 @@ header {
   text-align: center;
 }
 .chips-note strong { color: #cdd7e1; font-weight: 600; }
-/* Spread pills: right side of the amount line, split left/right within it. */
-.spreads { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-.spreads .qbox { padding: 14px 18px; min-width: 190px; }
-.spreads .ico svg { width: 18px; height: 18px; }
-.spread-label { display: flex; flex-direction: column; line-height: 1.2; }
-.spread-label small { font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #7d8896; }
-.spreads .tname { font-size: 15px; }
-.spreads .pill { font-size: 17px; font-weight: 700; color: #f2a95c; }
-.spreads .pill.neg { color: #f87171; }
 .qbox {
   background: #141b23;
   border: 1px solid #232c37;
@@ -137,14 +213,7 @@ header {
   color: #fff;
 }
 .pill[title] { cursor: help; }
-/* Quote dropdown + hand-typed price inside each card */
-.qrow {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  border-top: 1px solid #1e2733;
-  padding-top: 8px;
-}
+/* Quote dropdown + hand-typed price (in the rates table rows) */
 .qsel {
   flex: 1;
   min-width: 0;
@@ -285,7 +354,6 @@ header {
 .excluded ul { margin: 0; padding-left: 18px; }
 .excluded li { font-size: 12.5px; color: #7d8896; line-height: 1.7; }
 .excluded strong { color: #cdd7e1; font-weight: 600; }
-.excluded #mep-ccl-spread { color: #f2a95c; }
 .excluded a { color: #7daba0; }
 .excluded a:hover { color: #2ee06f; }
 
@@ -293,23 +361,28 @@ header {
 .neg,
 .winner-usd.neg,
 .path-right .usd.neg,
-.path-right .loss.neg,
-.excluded #mep-ccl-spread.neg { color: #f87171; }
+.path-right .loss.neg { color: #f87171; }
 
 footer { margin-top: 22px; font-size: 12.5px; color: #5d6875; line-height: 1.6; text-align: center; }
 footer a { color: #7d8896; }
 
 @media (max-width: 640px) {
-  /* Same layout as before: logo left, timer right; amount and spreads stack below. */
+  /* Logo left, timer right; the two top columns stack, and the rates table
+     fits by dropping the hand-typed price (the dropdown gets the full width). */
   .brand { display: flex; align-items: center; gap: 8px; }
   .brand .brand-sub { display: none; }
   .brand-ico { margin-right: 0; }
-  .amount-bar { flex-direction: column; align-items: stretch; }
-  .amount { width: 100%; }
-  .amount input { width: 100%; }
+  .top-bar { grid-template-columns: 1fr; gap: 14px; }
+  /* Mobile keeps the joined amount + selector (narrower), no buttons. */
+  .have-row input { border-right: 0; border-radius: 8px 0 0 8px; }
+  .have-row .have-sel { display: block; flex: 0 0 96px; }
+  .have-btns { display: none; }
+  .rate-row { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; }
+  .rates-head .top-label { font-size: 14px; }
+  .rate-cost { font-size: 15px; }
+  .rate-cost.held { font-size: 12px; }
+  .rate-pick .qor, .rate-pick .qman { display: none; }
   /* Pills: two columns, price stays tight to its box (centering is in the base rule). */
   .qbox { flex: 0 1 calc(50% - 5px); min-width: 0; }
-  .spreads { flex-direction: column; }
-  .spreads .qbox { min-width: 0; }
-  .winner { padding: 24px 14px; }
+  .winner { padding: 24px 14px; min-height: 140px; }
 }

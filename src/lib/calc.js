@@ -3,9 +3,10 @@
 // state.params holds the editable fee estimates (edited from the UI).
 // state.pick[type] selects which quote of a dollar type is used (null = nearest to the median).
 //
-// The ARS -> USD-in-the-US step is priced at CCL, not MEP: if you buy MEP/Oficial
-// first and then deposit those dollars in a US wallet, the wallet conversion to
-// CCL is the spread you pay. So using the CCL quote already includes it.
+// Every path starts from what the user holds (state.have) and converts it to
+// the path's currency at the quotes in use, so the spread between the held
+// currency and the target is priced in — never added as a separate fee. The
+// direct-debit path only makes sense when starting from pesos.
 //
 // Provider names and prices come from the API. This file only knows the methods
 // (the paths), not the vendors. Links and copy live in content.js.
@@ -13,7 +14,6 @@
 import { PATH_INFO } from './content.js';
 
 // Number format requested: 1,234,567.89
-export const fmt0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export const fmt2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const API = {
@@ -22,6 +22,10 @@ export const API = {
 };
 
 export const USD_TYPES = ['Oficial', 'MEP', 'CCL', 'Cripto'];
+
+// Dollar-like types with a selectable quote and pairwise spreads. Pesos are
+// the numeraire (price 1), so they have neither a quote nor a spread.
+export const SPREAD_TYPES = ['MEP', 'CCL', 'USDC'];
 
 // Editable fee estimates. They are averages, not provider data: each user edits
 // them in the UI. Keep only the defaults here.
@@ -33,7 +37,8 @@ export const DEFAULT_PARAMS = {
 };
 
 export const state = {
-  ars: 1000000,
+  // What the user holds ("Tengo…"): amount + currency. Paths are priced from it.
+  have: { amount: 1000000, type: 'ARS' },
   usd: [],
   usdc: [],
   pick: { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null },
@@ -107,33 +112,56 @@ export function bestUsdc() {
   );
 }
 
-// Implicit MEP→CCL spread: what you pay if you buy MEP/Oficial first and the
-// US wallet later converts those dollars to CCL. It is not an extra fee: the
-// CCL quote used by the paths already includes it.
-export function mepCclSpreadPct() {
-  const mep = bestUsd('MEP');
-  const ccl = bestUsd('CCL');
-  if (!mep?.ask || !ccl?.ask) return null;
-  return (ccl.ask / mep.ask - 1) * 100;
+// ARS price of one unit of a type, at the quote in use: 1 for pesos, the ask
+// for dollar types, totalAsk for USDC. Null when there is no usable quote.
+export function arsPrice(type) {
+  if (type === 'ARS') return 1;
+  const q = type === 'USDC' ? bestUsdc() : bestUsd(type);
+  const p = type === 'USDC' ? q?.totalAsk : q?.ask;
+  return p > 0 ? p : null;
 }
 
-// Same idea toward USDC: what you pay if you buy MEP first and then convert
-// to USDC at the USDC quote.
-export function mepUsdcSpreadPct() {
-  const mep = bestUsd('MEP');
-  const usdc = bestUsdc();
-  if (!mep?.ask || !usdc?.totalAsk) return null;
-  return (usdc.totalAsk / mep.ask - 1) * 100;
+// Spread between two dollar-like types: what you pay to go from one to the
+// other at the quotes in use, e.g. MEP→CCL when a US wallet converts local
+// dollars. Pesos have no spread (buying with pesos is just the quote), so any
+// pair involving ARS — or a missing quote — yields null.
+export function spreadPct(from, to) {
+  if (from === 'ARS' || to === 'ARS') return null;
+  const a = arsPrice(from);
+  const b = arsPrice(to);
+  if (!a || !b) return null;
+  return (b / a - 1) * 100;
+}
+
+// The holding expressed in a path's currency, at the quotes in use. Null while
+// either side has no usable quote.
+function fromHave(target) {
+  const a = arsPrice(state.have.type);
+  const b = arsPrice(target);
+  return a == null || b == null ? null : (state.have.amount * a) / b;
+}
+
+// First card row: buying with pesos, starting with the target currency, or
+// converting from another currency (the amounts show the spread applied).
+function startRow(target, bruto, targetLabel) {
+  const { amount, type } = state.have;
+  if (type === 'ARS') return { label: 'Compras', text: `${fmt2.format(bruto)} ${targetLabel}` };
+  if (type === target)
+    return { label: 'Monto inicial', text: `${fmt2.format(amount)} ${targetLabel}` };
+  return {
+    label: `Conversión ${type} → ${target}`,
+    text: `${fmt2.format(amount)} ${type} → ${fmt2.format(bruto)} ${targetLabel}`,
+  };
 }
 
 export function buildPaths() {
-  const ars = state.ars;
   const out = [];
 
   const uc = bestUsdc();
-  if (uc) {
+  const usdcBruto = uc ? fromHave('USDC') : null;
+  if (uc && usdcBruto != null) {
     const p = state.params.usdc;
-    const bruto = ars / uc.totalAsk;
+    const bruto = usdcBruto;
     const feeBroker = bruto * (p.commission / 100);
     const sinRed = bruto - feeBroker - p.red;
     const conversion = pctMin(sinRed, p.conversion, p.conversionMin);
@@ -145,7 +173,7 @@ export function buildPaths() {
       raw: bruto,
       final: sinRed - conversion,
       rows: [
-        { label: 'Compras', text: `${fmt2.format(bruto)} USDC` },
+        startRow('USDC', bruto, 'USDC'),
         {
           label: `Comisión del exchange (− ${fmt2.format(feeBroker)} USD)`,
           fields: [{ group: 'usdc', key: 'commission', unit: '%' }],
@@ -168,14 +196,14 @@ export function buildPaths() {
     });
   }
 
-  // ACH and SWIFT both start from CCL and land in a US account before reaching
-  // IBKR. The MEP→CCL spread of starting with local dollars is explained below
-  // the cards, not modeled as an extra row here.
+  // ACH and SWIFT both land in CCL in a US account before reaching IBKR. The
+  // holding converts to CCL in the first row, spread included.
   const ccl = bestUsd('CCL');
+  const cclBruto = ccl ? fromHave('CCL') : null;
 
-  if (ccl) {
+  if (ccl && cclBruto != null) {
     const ach = state.params.ach;
-    const bruto = ars / ccl.ask;
+    const bruto = cclBruto;
     const feeAch = pctMin(bruto, ach.pct, ach.min);
     out.push({
       id: 'ach',
@@ -185,7 +213,7 @@ export function buildPaths() {
       raw: bruto,
       final: bruto - feeAch,
       rows: [
-        { label: 'Compras', text: `${fmt2.format(bruto)} USD CCL` },
+        startRow('CCL', bruto, 'USD CCL'),
         {
           label: `Comisión ACH (− ${fmt2.format(feeAch)} USD)`,
           fields: [
@@ -200,10 +228,10 @@ export function buildPaths() {
 
   // SWIFT: from CCL to a US bank, then ACH to IBKR (IBKR does not take wires
   // from Argentine banks directly).
-  if (ccl) {
+  if (ccl && cclBruto != null) {
     const p = state.params.swift;
     const ach = state.params.ach;
-    const bruto = ars / ccl.ask;
+    const bruto = cclBruto;
     const feeAch = pctMin(bruto, ach.pct, ach.min);
     out.push({
       id: 'swift',
@@ -213,7 +241,7 @@ export function buildPaths() {
       raw: bruto,
       final: bruto - p.fee - feeAch,
       rows: [
-        { label: 'Compras', text: `${fmt2.format(bruto)} USD CCL` },
+        startRow('CCL', bruto, 'USD CCL'),
         {
           label: `Comisión SWIFT (− ${fmt2.format(p.fee)} USD)`,
           fields: [{ group: 'swift', key: 'fee', unit: 'USD' }],
@@ -231,16 +259,17 @@ export function buildPaths() {
     });
   }
 
-  if (ccl) {
+  // Direct debit takes pesos from a local account: only offered from ARS.
+  if (ccl && state.have.type === 'ARS') {
     const p = state.params.safety;
     const rate = ccl.ask * (1 + p.margin / 100);
-    const bruto = ars / rate;
+    const bruto = state.have.amount / rate;
     out.push({
       id: 'safety',
       type: 'CCL',
       ...PATH_INFO.safety,
       quote: `${ccl.prettyName} · ${fmt2.format(ccl.ask)} ARS/USD`,
-      raw: ars / ccl.ask,
+      raw: state.have.amount / ccl.ask,
       final: bruto - p.fee,
       rows: [
         { label: 'Tipo de cambio aplicado', text: `${fmt2.format(rate)} ARS/USD` },

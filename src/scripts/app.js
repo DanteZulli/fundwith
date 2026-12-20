@@ -2,7 +2,6 @@
 import {
   state,
   API,
-  fmt0,
   fmt2,
   buildPaths,
   bestUsd,
@@ -11,11 +10,11 @@ import {
   usdcQuotes,
   top10,
   medianPrice,
-  mepCclSpreadPct,
-  mepUsdcSpreadPct,
+  spreadPct,
+  SPREAD_TYPES,
   USD_TYPES,
 } from '../lib/calc.js';
-import { TYPE_ICON, SWAP_ICON } from '../lib/icons.js';
+import { TYPE_ICON } from '../lib/icons.js';
 
 // comparadolar refreshes its quotes every 5 minutes.
 const REFRESH_MS = 5 * 60 * 1000;
@@ -54,23 +53,15 @@ function pillsHtml() {
   return usd + one('USDC', entry(usdcQuotes(), (q) => q.totalAsk));
 }
 
-// Spreads from local dollars (MEP/Oficial) to CCL/USDC in their own white
-// pills with a swap icon — derived costs, not quotes, so they sit apart from
-// the quotes row (currently on the amount line, right of the input).
-function spreadsHtml() {
-  const spread = (name, pct) =>
-    `<div class="qbox t-spread"><div class="qhead"><span class="ico">${SWAP_ICON}</span><span class="spread-label"><small>spread</small><span class="tname">${name}</span></span><span class="pill${pct != null && pct < 0 ? ' neg' : ''}" title="Spread ${name}: si partís de MEP/Oficial">${pct == null ? '—' : fmt2.format(pct) + '%'}</span></div></div>`;
-  return spread('MEP→CCL', mepCclSpreadPct()) + spread('MEP→USDC', mepUsdcSpreadPct());
-}
-
-// Quote selector inside each path card: dropdown with the 10 cheapest quotes,
-// plus a box to type a price by hand (typing disables the dropdown).
-function pickHtml(type, path) {
+// Quote picker for one type (shared by every path and spread): dropdown with
+// the 10 cheapest quotes, plus a box to type a price by hand (typing disables
+// the dropdown).
+function pickHtml(type) {
   const isUsdc = type === 'USDC';
   const all = isUsdc ? usdcQuotes() : quotesOf(type);
   const priceOf = isUsdc ? (q) => q.totalAsk : (q) => q.ask;
   const sel = isUsdc ? bestUsdc() : bestUsd(type);
-  if (!sel) return '';
+  if (!sel) return '<span class="rate-pick muted">—</span>';
   const rows = top10(all, priceOf);
   // A hand-typed price is not a quote: keep the dropdown showing real ones.
   if (sel.prettyName !== 'a mano' && !rows.some((q) => q.prettyName === sel.prettyName))
@@ -82,12 +73,36 @@ function pickHtml(type, path) {
     })
     .join('');
   const manual = state.manual[type] ?? '';
-  return `<div class="qrow">
-      <select class="qsel" data-type="${type}" data-path="${path}" aria-label="Cotización ${type}"${manual ? ' disabled' : ''}>${opts}</select>
+  return `<span class="rate-pick">
+      <select class="qsel" data-type="${type}" aria-label="Cotización ${type}"${manual ? ' disabled' : ''}>${opts}</select>
       <span class="qor">o</span>
-      <input class="qman" type="text" inputmode="decimal" data-type="${type}" data-path="${path}"
+      <input class="qman" type="text" inputmode="decimal" data-type="${type}"
         value="${manual}" placeholder="a mano" aria-label="Precio a mano de ${type}">
-    </div>`;
+    </span>`;
+}
+
+// Top table rows: the currencies a path can land in (CCL, USDC), plus the
+// held dollar-like currency when it is not one of those (MEP) because its
+// quote is what values the holding. Buying MEP first, with pesos, is not
+// shown as an option: no path ends in MEP, so it would only add its later
+// conversion spread on top. Pesos have no spread: buying with pesos is just
+// the quote.
+function rateTypes() {
+  return SPREAD_TYPES.filter((t) => t !== 'MEP' || state.have.type === 'MEP');
+}
+
+function ratesHtml() {
+  const from = state.have.type;
+  return rateTypes().map((type) => {
+    const held = from === type;
+    const pct = held ? null : spreadPct(from, type);
+    const cost = held
+      ? '<span class="rate-cost held">— la que tenés</span>'
+      : pct == null
+        ? `<span class="rate-cost none" title="${from === 'ARS' ? 'Sin spread desde pesos: comprás a la cotización elegida' : 'Sin cotización utilizable'}">—</span>`
+        : `<span class="rate-cost${pct < 0 ? ' neg' : ''}" title="Spread ${from} → ${type} a las cotizaciones elegidas">≈ ${fmt2.format(pct)}%</span>`;
+    return `<div class="rate-row t-${type.toLowerCase()}${held ? ' held' : ''}"><span class="rate-name"><span class="ico">${TYPE_ICON[type]}</span>${type}</span>${pickHtml(type)}${cost}</div>`;
+  }).join('');
 }
 
 // Editable fee value: input bound to state.params. data-path keeps focus in the
@@ -101,15 +116,6 @@ function fieldHtml(group, key, { prefix = '', unit = '', path = '' } = {}) {
     <span class="field-unit">${unit}</span>`;
 }
 
-// Live MEP→CCL spread shown in the "Aclaraciones" section.
-function renderSpread() {
-  const el = $('#mep-ccl-spread');
-  if (!el) return;
-  const spread = mepCclSpreadPct();
-  el.textContent = spread == null ? '—' : `≈ ${fmt2.format(spread)}%`;
-  el.classList.toggle('neg', spread != null && spread < 0);
-}
-
 function render() {
   // Remember which input was being edited: cards are rebuilt on every keystroke.
   const act = document.activeElement;
@@ -117,10 +123,11 @@ function render() {
   let raw = null;
   let caret = null;
   if (act && act.classList) {
-    if (act.classList.contains('qman')) focus = `.qman[data-path="${act.dataset.path}"]`;
+    if (act.classList.contains('qman')) focus = `.qman[data-type="${act.dataset.type}"]`;
     else if (act.classList.contains('field-num'))
       focus = `.field-num[data-path="${act.dataset.path}"][data-group="${act.dataset.group}"][data-key="${act.dataset.key}"]`;
-    else if (act.classList.contains('qsel')) focus = `.qsel[data-path="${act.dataset.path}"]`;
+    else if (act.classList.contains('qsel') && act.dataset.type)
+      focus = `.qsel[data-type="${act.dataset.type}"]`;
     if (focus) {
       raw = act.value;
       caret = typeof act.selectionStart === 'number' ? act.selectionStart : null;
@@ -131,12 +138,14 @@ function render() {
   const winner = paths[0];
 
   $('#chips').innerHTML = pillsHtml();
-  $('#spreads').innerHTML = spreadsHtml();
-  renderSpread();
+  $('#rates').innerHTML = ratesHtml();
+  // With MEP hidden the table has 2 rows: the "Tengo…" buttons go single-row
+  // (in quarters) so both columns keep the same height bands.
+  $('.top-bar').classList.toggle('rates-2', rateTypes().length === 2);
 
   if (!winner) {
     $('#winner').innerHTML =
-      '<p class="winner-title">Esperando cotizaciones…</p><p class="muted">Sin datos utilizables por ahora.</p>';
+      '<p class="winner-name">Calculando cotizaciones…</p><p class="winner-sub">Sin datos utilizables por ahora.</p>';
     $('#cards').innerHTML = '';
     return;
   }
@@ -148,8 +157,7 @@ function render() {
     <div class="winner-label">Camino más barato</div>
     <div class="winner-name">${esc(winner.name)}</div>
     <div class="winner-usd${winnerCls}">${fmt2.format(winner.final)} <span>USD</span></div>
-    <div class="winner-sub"><em>(aproximadamente)</em></div>
-    <div class="winner-sub">Llegan a IBKR con ${fmt0.format(state.ars)} ARS · cotización ${esc(winner.quote)}</div>`;
+    <div class="winner-sub"><em>(aproximadamente)</em></div>`;
 
   $('#cards').innerHTML = paths
     .map((p) => {
@@ -202,7 +210,6 @@ function render() {
           </span>
         </header>
         <div class="rows">${rows}</div>
-        ${pickHtml(p.type, p.id)}
         ${
           src
             ? `<details class="src"><summary>Fuentes</summary><ul>${src}</ul></details>`
@@ -238,19 +245,42 @@ function syncFields() {
   });
 }
 
-// Amount input: what is typed stays exactly as typed (no formatting, no
-// separators). Digits are read for the math only; the box is never rewritten.
-function bindAmount() {
-  const input = $('#ars');
-  if (!input) return;
+// "Tengo…" input: what is typed stays exactly as typed (no formatting, no
+// separators) and accepts a comma or a dot like the fee inputs. Only the
+// parsed value is stored; the paths are priced from it in buildPaths. The
+// currency is picked with the quarter-buttons on desktop and the joined
+// selector on mobile — both write the same state and mirror each other.
+function bindHave() {
+  const input = $('#have-amount');
+  const sel = $('#have-type');
+  if (!input || !sel) return;
+  const btns = document.querySelectorAll('.have-btn');
+  const syncType = (type) => {
+    state.have.type = type;
+    sel.value = type;
+    btns.forEach((b) => {
+      const on = b.dataset.have === type;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  };
+  syncType(state.have.type);
   input.addEventListener('input', () => {
-    const digits = input.value.replace(/\D/g, '');
-    if (!digits) return;
-    const n = parseInt(digits, 10);
-    if (!Number.isFinite(n)) return;
-    state.ars = n;
+    const v = parseDecimal(input.value);
+    if (v === null || v < 0) return;
+    state.have.amount = v;
     render();
   });
+  sel.addEventListener('change', () => {
+    syncType(sel.value);
+    render();
+  });
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      syncType(b.dataset.have);
+      render();
+    }),
+  );
 }
 
 // Fee inputs accept comma or dot decimals and keep the caret while typing.
@@ -265,11 +295,12 @@ function bindFields() {
   });
 }
 
-// Pick a quote from a card's dropdown.
+// Pick a quote from a rates-table dropdown (the "Tengo…" selector is
+// also a .qsel but carries no data-type and is bound in bindHave).
 function bindQuotePicker() {
   document.addEventListener('change', (e) => {
     const s = e.target;
-    if (!s.classList || !s.classList.contains('qsel')) return;
+    if (!s.classList || !s.classList.contains('qsel') || !s.dataset.type) return;
     state.pick[s.dataset.type] = s.value;
     render();
   });
@@ -335,7 +366,7 @@ async function load() {
 }
 
 export function init() {
-  bindAmount();
+  bindHave();
   bindFields();
   bindManual();
   bindQuotePicker();

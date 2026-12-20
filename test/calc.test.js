@@ -11,8 +11,8 @@ import {
   medianPrice,
   nearestMedian,
   pctMin,
-  mepCclSpreadPct,
-  mepUsdcSpreadPct,
+  spreadPct,
+  arsPrice,
   bestUsd,
   bestUsdc,
 } from '../src/lib/calc.js';
@@ -50,7 +50,7 @@ const USDC = [
 function reset() {
   state.usd = structuredClone(USD);
   state.usdc = structuredClone(USDC);
-  state.ars = 1000000;
+  state.have = { amount: 1000000, type: 'ARS' };
   state.pick = { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null };
   state.manual = { Oficial: null, MEP: null, CCL: null, Cripto: null, USDC: null };
   state.params = structuredClone(DEFAULT_PARAMS);
@@ -94,12 +94,52 @@ test('ACH and SWIFT use the CCL quote', () => {
   assert.ok(by('usdc').quote.includes('Saldoar'));
 });
 
-test('spread lives in the clarifications section', () => {
-  near(mepCclSpreadPct(), (1751 / 1650 - 1) * 100, 'mep→ccl spread');
-  near(mepUsdcSpreadPct(), (1750 / 1650 - 1) * 100, 'mep→usdc spread');
+test('arsPrice prices each type at the quote in use', () => {
+  assert.equal(arsPrice('ARS'), 1, 'pesos are the numeraire');
+  near(arsPrice('MEP'), 1650, 'MEP at its picked quote');
+  near(arsPrice('CCL'), 1751, 'CCL at its picked quote');
+  near(arsPrice('USDC'), 1750, 'USDC at totalAsk');
+
   state.usd = [];
-  assert.equal(mepCclSpreadPct(), null, 'no quotes means no spread');
-  assert.equal(mepUsdcSpreadPct(), null, 'no quotes means no spread');
+  assert.equal(arsPrice('MEP'), null, 'no quote means no price');
+  assert.equal(arsPrice('ARS'), 1, 'pesos never need a quote');
+});
+
+test('spreadPct is the generic from→to spread, with no spread from pesos', () => {
+  near(spreadPct('MEP', 'CCL'), (1751 / 1650 - 1) * 100, 'mep→ccl');
+  near(spreadPct('CCL', 'MEP'), (1650 / 1751 - 1) * 100, 'ccl→mep is the reciprocal');
+  near(spreadPct('USDC', 'CCL'), (1751 / 1750 - 1) * 100, 'usdc→ccl');
+  assert.equal(spreadPct('ARS', 'CCL'), null, 'buying with pesos is a quote, not a spread');
+  assert.equal(spreadPct('CCL', 'ARS'), null, 'selling to pesos is not a spread either');
+  state.usd = [];
+  state.usdc = [];
+  assert.equal(spreadPct('MEP', 'CCL'), null, 'missing quotes mean no spread');
+});
+
+test('paths start from what is held, spread included ("Tengo…")', () => {
+  // 1,000 MEP at 1,650 converts to CCL/USDC at 1,751/1,750: less than 1,000.
+  state.have = { amount: 1000, type: 'MEP' };
+  near(by('ach').raw, (1000 * 1650) / 1751, 'ach raw priced from 1,000 MEP');
+  near(by('usdc').raw, (1000 * 1650) / 1750, 'usdc raw priced from 1,000 MEP');
+  assert.equal(by('ach').rows[0].label, 'Conversión MEP → CCL');
+  assert.ok(by('ach').rows[0].text.includes('1,000.00 MEP'));
+  assert.ok(by('ach').rows[0].text.includes('942.32 USD CCL'));
+  assert.equal(by('safety'), undefined, 'direct debit needs pesos, not MEP');
+
+  // Holding the target currency converts 1:1, with no conversion row.
+  state.have = { amount: 1000, type: 'CCL' };
+  near(by('ach').raw, 1000, 'ach raw from 1,000 CCL');
+  assert.equal(by('ach').rows[0].label, 'Monto inicial');
+  assert.equal(by('safety'), undefined, 'direct debit needs pesos, not CCL');
+
+  state.have = { amount: 1000, type: 'USDC' };
+  near(by('usdc').raw, 1000, 'usdc raw from 1,000 USDC');
+  assert.equal(by('usdc').rows[0].label, 'Monto inicial');
+
+  // No quote for the held currency: nothing can be priced from it.
+  state.have = { amount: 1000, type: 'MEP' };
+  state.usd = [];
+  assert.deepEqual(buildPaths(), []);
 });
 
 test('path arithmetic on the median quotes', () => {
@@ -181,7 +221,7 @@ test('invalid prices never produce NaN or Infinity', () => {
 });
 
 test('small amounts keep their negative result instead of hiding it', () => {
-  state.ars = 100;
+  state.have = { amount: 100, type: 'ARS' };
   const paths = buildPaths();
   assert.ok(paths.every((p) => Number.isFinite(p.final)));
   assert.ok(paths.some((p) => p.final < 0), 'negative results are kept for the red style');
