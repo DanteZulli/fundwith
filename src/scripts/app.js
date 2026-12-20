@@ -1,6 +1,7 @@
 // DOM layer: renders paths and inputs, handles inputs, quote picking and auto-refresh.
 import {
   state,
+  DEFAULT_PARAMS,
   API,
   fmt2,
   buildPaths,
@@ -37,6 +38,58 @@ function parseDecimal(value) {
   if (!s) return null;
   const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) ? n : null;
+}
+
+// Persist what the user entered/chose (holding, quote picks, hand prices and
+// fees) so a reload — or coming back another day — does not lose it. Storage
+// is best-effort: private-mode/quota errors just fall back to the defaults.
+const STORAGE_KEY = 'fundwith:v1';
+const HAVE_TYPES = ['ARS', 'MEP', 'CCL', 'USDC'];
+
+function saveState() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        have: state.have,
+        pick: state.pick,
+        manual: state.manual,
+        params: state.params,
+      }),
+    );
+  } catch {
+    // Storage unavailable: keep working with in-memory state only.
+  }
+}
+
+function loadState() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+  } catch {
+    return;
+  }
+  if (!saved || typeof saved !== 'object') return;
+  const have = saved.have;
+  if (
+    have &&
+    HAVE_TYPES.includes(have.type) &&
+    Number.isFinite(have.amount) &&
+    have.amount >= 0
+  )
+    state.have = { amount: have.amount, type: have.type };
+  for (const key of Object.keys(state.pick))
+    if (typeof saved.pick?.[key] === 'string') state.pick[key] = saved.pick[key];
+  for (const key of Object.keys(state.manual)) {
+    const v = saved.manual?.[key];
+    if (v == null) state.manual[key] = null;
+    else if (Number.isFinite(v) && v > 0) state.manual[key] = v;
+  }
+  for (const group of Object.keys(DEFAULT_PARAMS))
+    for (const key of Object.keys(DEFAULT_PARAMS[group])) {
+      const v = saved.params?.[group]?.[key];
+      if (Number.isFinite(v) && v >= 0) state.params[group][key] = v;
+    }
 }
 
 // Top row: one pill per dollar type, showing the true median of its cheapest quotes.
@@ -133,6 +186,8 @@ function render() {
       caret = typeof act.selectionStart === 'number' ? act.selectionStart : null;
     }
   }
+
+  saveState();
 
   const paths = buildPaths();
   const winner = paths[0];
@@ -265,6 +320,7 @@ function bindHave() {
     });
   };
   syncType(state.have.type);
+  input.value = state.have.amount;
   input.addEventListener('input', () => {
     const v = parseDecimal(input.value);
     if (v === null || v < 0) return;
@@ -366,6 +422,7 @@ async function load() {
 }
 
 export function init() {
+  loadState();
   bindHave();
   bindFields();
   bindManual();

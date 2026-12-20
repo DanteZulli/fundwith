@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://fundwith.dantezulli2004.workers.dev/"><strong>Abrir la app →</strong></a>
+  <a href="https://fundwith.dantezulli.ar/"><strong>Abrir la app →</strong></a>
 </p>
 
 Compara los caminos para fondear IBKR desde Argentina con cotizaciones en vivo,
@@ -30,8 +30,12 @@ sin backend ni cuentas.
 ## Qué hace
 
 - **Cotizaciones en vivo** de dólar Oficial, MEP, CCL, Cripto y USDC.
+- **Partís de lo que tenés**: declarás monto y divisa (pesos, MEP, CCL o USDC) y
+  ves el spread de convertir a cada destino.
 - **Caminos comparados** con la misma moneda de salida: USD en IBKR.
 - **Comisiones editables**: cada tarjeta permite ajustar el costo de tu proveedor.
+- **Recuerda tu configuración** (divisa tenida, cotizaciones elegidas o a mano y
+  comisiones) en el navegador, sin cuentas.
 - **Comparación clara**: el ganador queda en 0% y el resto muestra cuánto pierde
   frente al mejor camino y frente al bruto sin comisiones.
 - **Fuentes por camino**: links de referencia, sin valores de proveedores
@@ -41,20 +45,24 @@ sin backend ni cuentas.
 
 | Camino | Qué hace |
 | --- | --- |
-| `Crypto USDC → IBKR` | Comprás USDC con pesos y los depositás en IBKR. |
-| `CCL → ACH → IBKR` | Pasás pesos a una cuenta en EE.UU. a cotización CCL y enviás por ACH. |
+| `Crypto USDC → IBKR` | Convertís lo que tenés a USDC y los depositás en IBKR. |
+| `CCL → ACH → IBKR` | Convertís lo que tenés a USD CCL en una cuenta en EE.UU. y enviás por ACH. |
 | `CCL → SWIFT → ACH → IBKR` | El banco gira dólares a un banco de EE.UU. y de ahí por ACH a IBKR. |
-| `Pesos → débito directo → IBKR` | Depósito directo en pesos con margen sobre el CCL y comisión fija. |
+| `Pesos → débito directo → IBKR` | Depósito directo en pesos (solo partiendo de pesos) con margen sobre el CCL y comisión fija. |
 
 ## Cómo se calcula
 
-Los caminos con cuenta en EE.UU. arrancan desde **CCL**. Si partís de dólares
-locales (MEP u Oficial), la conversión a CCL paga el spread, que se muestra en
-las aclaraciones.
+Cada camino arranca desde la divisa que declarás en **«Tengo…»** y la convierte
+al destino del camino (CCL o USDC) a las cotizaciones elegidas, así que el
+spread de esa conversión ya viene aplicado en el primer renglón de cada tarjeta.
+Solo se muestran los destinos directos de algún camino —más tu divisa si es
+MEP, para valuarla— y el débito directo únicamente desde pesos: menos
+conversiones y saltos entre plataformas, menos spreads en el medio. Los caminos
+se ordenan de mayor a menor USD final.
 
 Los pills muestran la **mediana real** de las 10 cotizaciones más baratas de cada
-tipo. El selector de cada tarjeta arranca en la cotización más cercana a esa
-mediana, redondeando hacia arriba.
+tipo. El selector de cotizaciones de arriba arranca en la cotización más cercana
+a esa mediana, redondeando hacia arriba.
 
 Las comisiones son **estimaciones editables**, no datos por proveedor. Cada
 usuario ajusta los inputs con el costo real de su exchange, banco o billetera.
